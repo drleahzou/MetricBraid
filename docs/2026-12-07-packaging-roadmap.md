@@ -1,6 +1,7 @@
 # Packaging and distribution roadmap
 
-**Status: draft for decision. Nothing here is implemented.**
+**Status: draft for decision. Task 1 is implemented locally pending review;
+later tasks remain proposals.**
 
 MetricBraid works. The problem this document addresses is that the distance
 between "someone hears about it" and "someone gets their first routed answer"
@@ -393,11 +394,14 @@ Effort is relative, not estimated in hours.
 
 ### Phase 1 — Free, low risk, do these together
 
-**1a. Fix credential resolution at launch.** Resolve the Oura token when the
-MCP server starts rather than through the user's shell profile. This removes
-friction points 1 and 4 at once: no command substitution, no profile editing,
-no "fully restart" instruction, and no more 401 after a working day. Highest
-reliability gain per unit of work in this document.
+**1a. Fix credential resolution at launch and during requests.** Resolve the
+Oura token when the MCP server starts and before each Oura API request rather
+than through the user's shell profile. **Correction approved 2026-12-07:**
+launch-time resolution alone cannot prevent expiry inside an existing server;
+`oura-ring-mcp` 0.1.4 retains the token in its client. Runtime renewal is part
+of Task 1. This removes profile editing and expiry-driven session restarts.
+First-run disconnected servers still need reconnecting, and changed inherited
+environment variables still require a new client session.
 
 *Effort: low. Cost: $0. Risk: low — a local change to how an existing helper
 is invoked.*

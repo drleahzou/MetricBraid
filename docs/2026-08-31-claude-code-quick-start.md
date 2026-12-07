@@ -39,19 +39,23 @@ measurements are accurate. Tiebreaks are optional preferences, not evidence.
 Choose only the sources you use. Init checks their prerequisites and walks you
 through the relevant steps in `SETUP.md`:
 
-- Oura uses OAuth2 and the included `scripts/oura_auth.py` helper.
+- Oura uses OAuth2 and the included `scripts/oura_auth.py` helper, with hidden
+  terminal prompts and saved credentials outside your project. The bundled
+  launcher renews tokens before API requests; no profile exports are needed.
 - Garmin uses the interactive `garmin-mcp-auth` flow.
 - Local or pasted data needs no authentication.
 
 Enter passwords, secrets, tokens, and MFA codes only in your terminal or the
 provider's website, never in chat.
 
-After changing credentials or environment variables, fully exit Claude Code
-and start a fresh session in the same project.
+After first Oura login, reconnect Oura through `/mcp` if it was disconnected.
+Saved OAuth credential changes and automatic renewal need no full restart.
+After changing inherited environment variables or MCP configuration, start a
+fresh Claude Code session in the same project.
 
 ## 5. Verify
 
-Ask this in the fresh session, removing any provider you did not configure:
+Ask this after connecting, removing any provider you did not configure:
 
 > Verify my MetricBraid setup. Pull yesterday's sleep from Oura and
 > yesterday's stats from Garmin, then report each connection as ready or

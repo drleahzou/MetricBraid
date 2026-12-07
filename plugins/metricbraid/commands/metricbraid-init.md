@@ -39,9 +39,10 @@ installation.
    upgrade system software without the user's explicit approval. Continue
    setting up unaffected providers and project files.
 5. Check whether each selected provider is already connected in this session.
-   Treat a missing first-run credential as **not configured**. Remember that
-   MCP servers capture their environment at session start, so credentials
-   added during this command cannot make the current server reconnect. The
+   Treat a missing first-run credential as **not configured**. Reconnect Oura
+   after first login if its initial launch failed; a running managed-OAuth
+   server reads saved credentials on later requests without restarting. Changes
+   to inherited environment variables still need a new client session. The
    plugin's static MCP configuration may also attempt to start a bundled
    provider the user does not use; label it **not selected** and explain that
    its disconnected state does not make the installation fail.
@@ -75,7 +76,14 @@ Never overwrite an existing file silently.
    - Ensure a `scripts/` directory exists, then copy
      `${CLAUDE_PLUGIN_ROOT}/scripts/oura_auth.py` to
      `scripts/oura_auth.py` if it is absent.
-   - If either destination already exists, leave it unchanged and say so.
+   - Likewise copy `scripts/oura_mcp_launch.py` and
+     `scripts/oura_mcp_runtime.cjs` from the plugin into the project's
+     `scripts/` directory if absent. Keep the three helpers together.
+   - If any destination already exists, leave it unchanged and say so. If
+     preserved helpers differ from this plugin's versions, use the plugin's
+     matching guide and three helpers in place for authentication. Give the
+     user fully resolved paths in terminal commands; do not mix helper versions
+     or silently overwrite old project copies.
 5. **Nutrition template:** copy
    `${CLAUDE_PLUGIN_ROOT}/templates/food-log.example.csv` to the project root
    if it is absent. If the user wants nutrition routing, tell them to copy it
@@ -89,21 +97,28 @@ Have them enter secrets directly in their terminal or provider page.
 
 ### Oura
 
-Use the project-local `SETUP.md` and `scripts/oura_auth.py` installed above.
+Use the matching `SETUP.md` and `scripts/oura_auth.py` selected above. The
+commands below assume current project-local copies; substitute resolved
+plugin paths if old project copies were preserved.
 New setups must use OAuth2. Oura deprecated Personal Access Tokens in December
 2025; newly created PATs return 401 even though the PAT page may still issue
 them. Never advise deleting a working pre-deprecation PAT as a first step,
 because it cannot be recreated.
 
 The user must register an Oura application, set the documented redirect URI,
-export `OURA_CLIENT_ID` and `OURA_CLIENT_SECRET` in their terminal, and run:
+then run these in their own terminal:
 
 ```bash
+python3 scripts/oura_auth.py configure
 python3 scripts/oura_auth.py login
 ```
 
-They should configure `OURA_ACCESS_TOKEN` using the helper as shown in
-`SETUP.md`, rather than pasting a short-lived literal token into a profile.
+The first command uses hidden prompts and saves client credentials outside the
+project; the second opens browser consent. No shell-profile exports are needed.
+The plugin's launcher resolves a token at launch, and its Node preload resolves
+it again before each Oura API request. Existing explicit access-token overrides
+remain static; explain the migration in `SETUP.md` before removing any export.
+Do not print the output of the diagnostic `token` command into chat.
 
 ### Garmin
 
@@ -121,15 +136,18 @@ routing rules apply.
 
 1. Summarize every installed, preserved, or skipped file.
 2. Give one status for each selected provider:
-   - **ready** if it was already connected and its prerequisites are present;
-   - **pending a restart** if credentials were added or changed;
-   - **not configured** if a required auth step remains;
+   - **ready** if it is connected and its prerequisites are present;
+   - **pending a restart** if inherited environment or MCP definitions changed,
+     or the client cannot reconnect a disconnected server;
+   - **not configured** if a required auth step or first-run reconnect remains,
+     with the exact next action;
    - **not selected** for bundled providers the user does not use.
-3. Do not call an integration broken merely because it cannot reconnect in the
-   current session after first-run authentication.
-4. If any credential or environment value changed, tell the user to exit and
-   start a fresh Claude Code session in this project. A plugin reload alone is
-   not enough for MCP environment changes.
+3. Do not call an integration broken merely because first-run authentication
+   or reconnection remains. For Oura, use `/mcp` to reconnect after first login;
+   automatic renewal and changes to saved OAuth credentials need no full restart.
+4. If inherited environment values or MCP definitions changed, tell the user
+   to start a fresh Claude Code session. A plugin reload alone is not enough
+   for environment changes. Follow Garmin's connection guidance in `SETUP.md`.
 5. End with this explicit verification prompt for the selected providers,
    removing any provider the user did not select:
 
@@ -138,7 +156,7 @@ routing rules apply.
    > explain the exact remaining setup step. Do not combine or analyze the
    > measurements yet.
 
-6. Define the finish line: setup is complete when the fresh session returns
+6. Define the finish line: setup is complete when the connected session returns
    real data from each selected provider and `devices.yaml` contains only the
    user's actual hardware. If the user selected only local or pasted data,
    setup is complete when the files are installed and the registry is correct.

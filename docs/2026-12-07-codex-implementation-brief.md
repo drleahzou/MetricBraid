@@ -17,8 +17,9 @@ Paste the whole file into Codex, or point it here:
 
 1. [`AGENTS.md`](../AGENTS.md) — your operating instructions in this repo.
 2. [`CLAUDE.md`](../CLAUDE.md) — the canonical framework specification despite
-   the platform-specific filename. You are not changing it in Phase 1, but
-   several constraints below only make sense once you have read it.
+   the platform-specific filename. Task 1 may update its bundled-integration
+   authentication guidance only; do not change the routing specification.
+   Several constraints below only make sense once you have read it.
 3. [`2026-12-07-packaging-roadmap.md`](2026-12-07-packaging-roadmap.md) —
    sections 1, 4 and 7 in particular.
 4. [`SETUP.md`](../SETUP.md), [`.mcp.json`](../.mcp.json),
@@ -82,7 +83,7 @@ Phase 1 has three parts in the roadmap. Only two are code.
 
 | Roadmap item | Owner | Why |
 |---|---|---|
-| 1a credential resolution at launch | **You** — Task 1 | Local code change |
+| 1a credential resolution at launch and during requests | **You** — Task 1 | Local code change |
 | 1b plugin directory submission | **Maintainer** | Needs her claude.ai account. You can prepare for it: Task 2 |
 | 1c zero-auth front door | **You** — Task 3 | Documentation restructuring |
 
@@ -92,9 +93,15 @@ screen. **You cannot do it and must not attempt to.** It blocks Phase 3 only.
 
 ---
 
-## Task 1 — Resolve credentials at MCP server launch (roadmap 1a)
+## Task 1 — Resolve credentials at launch and renew during requests (roadmap 1a)
 
-**The problem.** The Oura access token reaches the MCP server through the
+**Scope correction approved 2026-12-07.** Launch-time resolution alone does
+not meet the original acceptance criterion: `oura-ring-mcp` 0.1.4 resolves its
+token once and retains it in `OuraClient`. Include runtime renewal so the same
+MCP server can continue making requests after token expiry. Keep work local
+and stop when Task 1 is ready for review; do not push or open a PR.
+
+**The problem before Task 1.** The Oura access token reaches the MCP server through the
 user's shell environment. `.mcp.json` declares
 `"OURA_ACCESS_TOKEN": "${OURA_ACCESS_TOKEN}"`, and `SETUP.md` asks the user to
 put this in a shell profile:
@@ -121,24 +128,38 @@ reads `OURA_CLIENT_ID` and `OURA_CLIENT_SECRET` from the environment too. So
 there are *three* exports, not one, and resolving only the access token still
 leaves the user editing a shell profile. A complete fix covers all three.
 
-**What to build.** A launcher that sits between the MCP client and the Oura
-server: the client spawns the launcher, the launcher resolves a valid token,
-then it execs the real server with `OURA_ACCESS_TOKEN` in that process's
-environment. Stdlib only, to match the rest of the repo. Suggested shape, not
-a mandate:
+**What to build.** A launcher resolves a valid token before executing the
+existing Oura MCP server. A Node preload resolves a valid token again before
+each Oura API `fetch`, replacing the retained bearer token at the request
+boundary. Both paths reuse the Python helper's locked refresh logic. Use
+Python's standard library and Node built-ins only; add no dependency, hosted
+service, network destination, or MCP protocol proxy.
 
 - `scripts/oura_mcp_launch.py`, which reuses `oura_auth.py`'s refresh logic
   rather than duplicating it — refactor the shared part into a function both
   call.
+- `scripts/oura_mcp_runtime.cjs`, loaded through the server process's
+  `NODE_OPTIONS`. Scope credential injection to the existing HTTPS Oura
+  usercollection API. Preserve MCP stdin/stdout and unrelated requests. Resolve
+  tokens through a captured helper pipe; never forward that output to MCP.
 - Client credentials stored in `~/.oura-mcp/` next to `tokens.json`, written
   mode `0600`, with the environment variables kept as an override so existing
-  setups keep working.
+  setups keep working. Hidden terminal prompts replace profile exports.
+  Explicit access-token overrides remain static and cannot be renewed; tell
+  users to unset them to opt into managed OAuth renewal. Client ID and secret
+  environment overrides continue to work with managed renewal.
 - `.mcp.json` and `plugins/metricbraid/.mcp.json` point `oura` at the launcher.
   In the plugin copy the path must resolve from the plugin's install location —
   check whether Claude Code expands `${CLAUDE_PLUGIN_ROOT}` inside a plugin's
   `.mcp.json` before relying on it, and say what you found. Do not guess.
 
-**Two hazards you must handle.**
+  Verified on 2026-12-07: Claude Code's official
+  [plugin manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference#where-each-variable-resolves)
+  explicitly substitutes `${CLAUDE_PLUGIN_ROOT}` in MCP server configs. The
+  plugin launcher uses that install-root path; the repository copy uses its
+  project-relative `scripts/` path. The mirror check allows only this difference.
+
+**Hazards you must handle.**
 
 *Single-use refresh tokens.* Oura invalidates a refresh token once redeemed
 and returns a new one in the response — `oura_auth.py` already documents this
@@ -146,6 +167,13 @@ at the refresh call. If two servers launch concurrently and both refresh, one
 loses and the user is pushed back to `login`. Serialise the refresh (a lock
 file in `~/.oura-mcp/`) and re-read the token file after acquiring the lock, in
 case another process just refreshed it.
+
+*Runtime expiry.* Test an API request before expiry and another after expiry
+in the same Node process and client instance. Cover concurrent requests and
+separate processes, refresh failure, and recovery after login without a full
+session restart. Do not retry arbitrary API operations or restart the server
+to hide expiry. A preload depends on the upstream server using global `fetch`;
+record the inspected upstream version and this compatibility boundary.
 
 *Failure must be legible.* If no token is saved, or the refresh fails, the
 launcher must fail with a message naming the exact next command. A launcher
@@ -169,6 +197,18 @@ remain.
 **Done when:** a fresh setup needs no shell-profile edit for Oura; a session
 that has run past token expiry still works without a restart; every
 verification command above passes; and `SETUP.md` matches actual behaviour.
+
+Task 1 also requires these focused local checks:
+
+```
+python3 -m unittest discover -s scripts -p 'test_oura_mcp.py' -v
+node --check scripts/oura_mcp_runtime.cjs
+```
+
+Use generated credentials in disposable home storage outside the repository.
+Distinguish simulated expiry and upstream-client compatibility checks from a
+real-account browser consent and live API check; never imply the latter ran
+unless it actually did.
 
 ---
 

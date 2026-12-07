@@ -10,11 +10,8 @@
       ]
     },
     "oura": {
-      "command": "npx",
-      "args": ["-y", "oura-ring-mcp"],
-      "env": {
-        "OURA_ACCESS_TOKEN": "${OURA_ACCESS_TOKEN}"
-      }
+      "command": "python3",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/oura_mcp_launch.py"]
     }
   }
 }

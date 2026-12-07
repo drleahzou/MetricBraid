@@ -90,30 +90,48 @@ guidance.
 
 ### 2b. Authorize
 
-Export the credentials, then run the login flow once:
+Run these commands in your own terminal, never in chat:
 
 ```bash
-export OURA_CLIENT_ID="your-client-id"
-export OURA_CLIENT_SECRET="your-client-secret"
+python3 scripts/oura_auth.py configure
 python3 scripts/oura_auth.py login
 ```
 
-Your browser opens Oura's consent screen. Approve it, and the helper
-exchanges the code and saves tokens to `~/.oura-mcp/tokens.json` (mode
+`configure` asks for the Client ID and Client Secret with hidden prompts and
+saves them to `~/.oura-mcp/credentials.json` (mode `0600`, outside the repo).
+No shell-profile edit is needed. `login` also offers these prompts if no
+credentials exist. Your browser opens Oura's consent screen. Approve it, and
+the helper exchanges the code and saves tokens to `~/.oura-mcp/tokens.json` (mode
 `0600`, outside the repo).
 
-### 2c. Make the token available to the MCP server
+### 2c. Launch and runtime renewal
 
-Oura access tokens **expire in about 24 hours**, so don't paste a literal
-token into your profile — call the helper, which refreshes automatically:
+The bundled `.mcp.json` runs `scripts/oura_mcp_launch.py`. It obtains a valid
+token before starting the existing `oura-ring-mcp` server. A small Node preload
+(`scripts/oura_mcp_runtime.cjs`) obtains a valid token before every Oura API
+request, so a running session continues working past the roughly 24-hour
+expiry. Refreshes are serialised across processes and requests, and the cache
+is re-read under the lock before redeeming a single-use refresh token.
 
-```bash
-export OURA_ACCESS_TOKEN="$(python3 /full/path/to/scripts/oura_auth.py token)"
-```
+The helper's token output is captured in a private subprocess pipe; MCP stdout
+remains the server's transport. No health payload is processed by the helper.
+The preload changes only bearer authentication for the existing HTTPS Oura
+usercollection API. It adds no network destination and does not retry API calls.
 
-Put those three `export` lines (`OURA_CLIENT_ID`, `OURA_CLIENT_SECRET`,
-`OURA_ACCESS_TOKEN`) in your shell profile. `.mcp.json` picks the token up
-via `${OURA_ACCESS_TOKEN}`.
+**Existing installs:** client ID and secret environment variables still
+override saved client credentials. Save them with `configure` before removing
+old profile exports. Explicit `OURA_ACCESS_TOKEN` (or legacy
+`OURA_PERSONAL_ACCESS_TOKEN`) overrides are also supported, but are static:
+they cannot be renewed. To use managed OAuth renewal, remove those access-token
+exports and unset them in the environment that starts your MCP client. A new
+client session is needed to change inherited environment values. Never delete
+a working old PAT just to migrate.
+
+**Compatibility:** runtime renewal uses Node's built-in `fetch`, as used by
+the inspected published `oura-ring-mcp` 0.1.4 client. If upstream changes its
+HTTP implementation, this integration needs revalidation. There is one short
+Python helper process per API request; an unexpired token needs no network
+call. No extra package is installed by these helpers.
 
 > **Note on refresh tokens:** Oura refresh tokens are **single-use** — they
 > are invalidated the moment they're redeemed, and the response contains a
@@ -123,9 +141,9 @@ via `${OURA_ACCESS_TOKEN}`.
 
 **Claude Code on the web / remote sessions:** browser-based OAuth and a
 local token cache don't survive an ephemeral container. Run the flow
-locally and use Oura from local sessions, or add a long-lived
-`OURA_ACCESS_TOKEN` in the project's environment settings and refresh it
-manually when it expires.
+locally and use Oura from local sessions. Persistent, private home storage is
+required for unattended renewal; do not copy credentials into repository files
+or claim that an OAuth access token is long-lived.
 
 ---
 
@@ -179,12 +197,17 @@ has never had an integration behind it.
 
 ---
 
-## 5. Restart and verify selected connections
+## 5. Connect and verify selected connections
 
-MCP servers capture credentials and environment values when the session
-starts. After adding or changing credentials, fully exit and start a new
-Claude Code session in this project. Then ask, removing any provider you did
-not configure:
+After first-run Oura login, use `/mcp` to reconnect Oura if its initial launch
+failed for lack of credentials. A running managed-OAuth server reads saved
+credentials on later requests, including after reauthorisation, without a
+session restart. Automatic refresh needs no reconnect.
+
+If inherited environment variables or MCP definitions changed, start a new
+Claude Code session so those changes load. Other providers may also need
+reconnecting after authentication; use `/mcp` and start a new session if the
+client cannot reconnect. Then ask, removing any provider you did not configure:
 
 > Verify my MetricBraid setup. Pull yesterday's sleep from Oura and
 > yesterday's stats from Garmin, then report each connection as ready or
@@ -200,8 +223,9 @@ registry is correct.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Oura tools return **401** | Token is a post-Dec-2025 PAT (dead), or an expired OAuth token | Re-run `oura_auth.py token`; if it's a PAT, migrate to OAuth2 (§2) |
-| Oura 401 right after it worked | Access token expired (~24h) | `export OURA_ACCESS_TOKEN="$(python3 scripts/oura_auth.py token)"`, restart the session |
+| Oura tools return **401** | Static override, revoked consent, or old MCP configuration | Check for a static token override, confirm the launcher is configured, then follow OAuth2 setup (§2) |
+| Managed Oura renewal fails | Missing client credentials, invalid refresh token, or network failure | Follow the exact `configure` or `login` command in the error; retry after restoring connectivity |
+| Oura was disconnected before first login | No saved token at server launch | Complete §2b, then reconnect Oura in `/mcp` |
 | `invalid_grant` on refresh | Single-use refresh token was already redeemed | Re-run `python3 scripts/oura_auth.py login` |
 | Redirect URI mismatch | App's URI ≠ `http://localhost:8080/callback` | Fix it in the Oura app settings — must match exactly |
 | Garmin server exits at startup | No cached tokens | Re-run `garmin-mcp-auth` (§3) |
@@ -213,7 +237,8 @@ registry is correct.
   directories, and `.claude/settings.local.json`. If init copied this guide
   into another project, confirm that project's ignore rules offer the same
   protection. Never commit credentials.
-- Oura tokens live in `~/.oura-mcp/`, Garmin's in `~/.garminconnect/` —
+- Oura client credentials and tokens live in `~/.oura-mcp/` (mode `0600`
+  files created privately and replaced atomically), Garmin's in `~/.garminconnect/` —
   both outside this repo.
 - The Oura token grants read access to all your Oura data. Revoke it any
   time from https://cloud.ouraring.com/applications.
