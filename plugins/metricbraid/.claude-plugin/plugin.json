@@ -1,7 +1,7 @@
 {
   "name": "metricbraid",
-  "description": "After installing, reload plugins and run /metricbraid:metricbraid-init in the project you want to configure. MetricBraid adds evidence-aware routing, deduplication, provenance and conflict handling for overlapping personal sensor data; Garmin and Oura integrations are bundled.",
-  "version": "0.2.3",
+  "description": "Evidence-aware wearable data analysis, running assessment and training planning with source routing, deduplication, provenance and explicit uncertainty. Garmin and Oura integrations are bundled. After installing, reload plugins and run /metricbraid:metricbraid-init in your project.",
+  "version": "0.3.0",
   "author": {
     "name": "drleahzou",
     "url": "https://github.com/drleahzou"

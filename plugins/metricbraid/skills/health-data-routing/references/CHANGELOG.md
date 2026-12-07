@@ -3,6 +3,26 @@
 Every accepted change to the routing model lands here — including quarterly
 reviews that conclude "no change".
 
+## 2026-12-07 — Prepare v0.3.0: assessment and running planning
+
+The plugin manifest advances from `0.2.3` to `0.3.0` for the new proportional
+assessment workflow and first running assessment/planning domain merged in
+[PR #28](https://github.com/drleahzou/MetricBraid/pull/28). This feature increment
+also carries the validation and provenance clarifications recorded below.
+
+Marketplace/plugin descriptions and both READMEs now describe the assessment
+capabilities alongside routing, deduplication, confidence and provenance.
+The GitHub About description was also updated to match the merged capabilities.
+Documentation distinguishes the source manifest version from published GitHub
+release tags and preserves the limits around missing data, host browsing,
+calendar authorisation and watch delivery. This entry prepares the source
+version; creating a tagged GitHub release remains a separate publishing step.
+
+This metadata/documentation update changes no routing or assessment behaviour,
+confidence grades, observation-contract fields, device defaults, authentication,
+integrations, dependencies or CI settings. Generated evidence mirrors are
+regenerated from the canonical sources.
+
 ## 2026-12-07 — Resolve provenance evaluation ambiguities
 
 Clarified reciprocal event provenance for recorded/recorded channel merges:
