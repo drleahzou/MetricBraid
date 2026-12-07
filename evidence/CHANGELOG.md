@@ -3,6 +3,86 @@
 Every accepted change to the routing model lands here — including quarterly
 reviews that conclude "no change".
 
+## 2026-12-07 — Resolve provenance evaluation ambiguities
+
+Clarified reciprocal event provenance for recorded/recorded channel merges:
+retain the other recording with `superseded_by_channel` even when it supplied
+only another channel, with an explicit note that no missing measurement was
+supplied. Metric-specific absorption remains the rule for auto-detections
+absorbed into a recorded session, so an auto-detection without HR gains no HR
+merge. The power-channel merge fixture expectation is unchanged.
+
+Clarified `sensor_class` as HR sensing for HR/HRV, rather than the input list
+of a derived sleep algorithm. Sleep duration and stage minutes use
+`not_applicable` for selected and competing sources; nightly HR/HRV retain
+their declared sensor class. Corrected the two sleep fixture metadata labels
+and the sleep example to match. Source selection, confidence grades, values,
+schema fields/types/enums/required properties and device settings are unchanged.
+Schema edits affect descriptions only; no stored data migration is required.
+
+Aligned canonical instructions, the routed-observation guide and shipped skill;
+regenerated plugin mirrors. All 24 structured Codex routing evaluations pass
+(12 cases against each entry point), plus four quick-lookup/mixed-workload
+checks. The five mismatches from the preceding evaluation are resolved in
+this run. Twenty-two local unit tests, fixture consistency, grader self-tests
+and plugin sync pass. Evaluations used synthetic data and disabled native
+tools; actual provider APIs, publication and watch delivery remain unverified.
+
+## 2026-12-07 — Codex behaviour validation follow-up
+
+Synthetic Codex evaluation of both entry points exposed two assessment issues:
+one run labelled a discoverable baseline missing after finding calendar
+conflicts, and another miscounted remaining post-holiday training dates in its
+prose. Core/checklist instructions now require checking relevant discovered
+context before declaring it missing, checking baseline even with blocked
+publication, and enumerating eligible dates before counting them.
+
+Corrected an eight-week fixture's ten-week label, accepted equivalent gap
+question wording, and added an independently checked post-holiday slot count.
+All 16 targeted reruns pass after offline regrading with the corrected matcher;
+raw results remain preserved. Local unit, fixture, grader and plugin-sync
+checks pass. No new accuracy evidence, confidence grade, source hierarchy,
+observation-contract field or device/integration setting changed.
+
+The existing routing model evaluation remains 19/24: five provenance/sensor-label
+mismatches need a focused follow-up. All governing-source and confidence
+decisions matched. Actual native provider/tool use and publication remain
+unverified. See the [evaluation record](../fixtures/README.md#2026-12-07-codex-behaviour-validation)
+for scope, limitations and the temporary Codex adapter method.
+
+## 2026-12-07 — Proportional assessments and running workflow
+
+Added a bounded assessment checklist and on-demand running guidance: relevant
+capability discovery, coverage and detail retrieval, personal baseline and
+missing context, separate workload/continuity and performance-estimate types,
+plan validation and explicitly requested publication preflight. Both core
+entry points link to the guidance; plugin references/templates are generated.
+
+Corrected Rule B's blanket event-confidence wording. Channel ownership never
+validated derived VO2max, load or race predictions. Grade the intended use
+against applicable evidence; `unvalidated` does not establish inaccuracy.
+No source hierarchy, schema field, confidence axis, device default or provider
+integration changed. Existing routing fixture expectations are unchanged;
+three cases now explicitly supply fictional validation for their existing
+high-confidence event expectations.
+
+[Running evidence notes](2026-12-07-running-guidance.md) distinguish training
+research, sensor/estimate validation, official race facts and provider docs.
+The taper review's methods/results/limits and an example provider manual were
+read; IOC full text and the listed INTERLIVE correction were inaccessible.
+No new device grade or quantitative prediction rule is accepted from them.
+INTERLIVE also declares technology-company participation/funding; it is a
+research starting point with these limits, not new independent validation.
+
+Ten synthetic assessment cases and a bounded adapter distinguish supplied
+observations from model-selected mock retrieval. Offline grader, arithmetic,
+discovery-transport and link checks pass. Actual model attempts failed because
+the CLI OAuth session expired and could not refresh; no model answers or cost
+were reported. Reproduction and native tool-use limitations are documented in
+the [fixture guide](../fixtures/README.md#assessment-regressions-three-different-verification-levels).
+No personal health data or live publication was used; broader coaching,
+persistent profiles and provider adapters remain separate work.
+
 ## 2026-10-04 — v0.2.3: scoped HR evidence claims
 
 [PR #17](https://github.com/drleahzou/MetricBraid/pull/17) records the focused

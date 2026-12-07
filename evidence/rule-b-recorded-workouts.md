@@ -7,7 +7,7 @@ strap support; see "Scope" below.
 
 | Channel | Routing basis | Measurement confidence |
 |---|---|---|
-| `event` — GPS, pace, distance, duration, power, cadence, load | **`structural`** — usually only one overlapping record carries these at all; when two do, a `tiebreaks.recorded_workout` entry resolves it and the basis becomes `user_preference` | `high` — nothing in the evidence challenges event data from a recorder |
+| `event` — GPS, pace, distance, duration, power, cadence, load | **`structural`** — usually only one overlapping record carries these at all; when two do, a `tiebreaks.recorded_workout` entry resolves it and the basis becomes `user_preference` | Per metric and intended use; derived estimates do not inherit recorded-event accuracy |
 | `heart_rate` — in-workout HR | **`evidence_backed`** (2026-07-14, refined 2026-08-30) — the placement hierarchy is cited and multi-brand | **Depends on the sensor class present and on intensity**, not on the rule: `high` with an external monitor, `low` for wrist optical at effort, `unvalidated` for ring PPG, `unusable` in water |
 
 Both dimensions are defined in
@@ -52,8 +52,12 @@ single per-record winner. The event and the heart rate are different claims
 with different sensors behind them.
 
 - **EVENT channel** (GPS, pace, distance, duration, power, cadence, training
-  load): the richer recorder wins, always. Fully supported — this is the only
-  device that captured the session at all.
+  load): the record capturing the channel governs; multiple capturing records
+  require the configured tiebreak or remain unresolved. This establishes
+  ownership, not accuracy. Grade the intended use against applicable evidence.
+  Derived VO2max, load and race predictions require their own validation;
+  absent it they are `unvalidated`, not automatically inaccurate. See
+  [running guidance](2026-12-07-running-guidance.md).
 - **HR channel**: routed by **sensor class, not by brand and not by which app
   recorded the session.** The strap is the sensor; the watch or phone is only
   the recorder.

@@ -60,12 +60,22 @@ Full types and enums are in the schema. The load-bearing ones:
   `device: <the app's device>`, `sensor_class: ecg_chest_strap`.
   Distance, steps and active minutes use `sensor_class: not_applicable`;
   do not copy a device's HR sensor into unrelated metrics.
+  This field identifies HR sensing for HR/HRV, not all inputs to a derived
+  algorithm. Sleep duration and stage minutes use `not_applicable`, including
+  in `competing`; the registry's `hr_sensor` does not establish their inputs.
+  Nightly HR/HRV retain their declared HR sensor class.
 - **`routing`** — `rule`, `basis`, `decided_by`. This is why the source was
   selected.
 - **`measurement`** — `confidence`, `evidence` (dossier paths), `caveats`.
   This is how much the number is worth.
-- **`merged_from`** — competing records for the same real-world event that
-  were folded in. Deduplication writes here instead of dropping.
+- **`merged_from`** — records folded into the same real-world event.
+  For recorded/recorded merges, retain reciprocal event provenance with
+  `superseded_by_channel`, even when the other record supplied only another
+  channel. State in `note` which channel it supplied and which measurement it
+  did not supply; the link is not a competing value or an imputed measurement.
+  For an auto-detection absorbed into a recorded session, retain it only on
+  metrics for which it supplied a competing claim. Do not invent an HR merge
+  for an auto-detection without HR.
 - **`competing`** — all candidates in an unresolved disagreement, or losing
   measurements after a tiebreak. A routed preference does not erase the spread.
 - **`must_disclose`** — the statements that have to reach the user when this
@@ -152,6 +162,13 @@ merged.
 
 ## Examples
 
+- A watch capturing power and wrist HR, plus another recording of the same
+  session carrying chest-strap HR only, produce a power observation selected
+  from the watch and an HR observation selected from the strap recording.
+  Both name the other record in `merged_from` with `superseded_by_channel`.
+  The power observation's note says the other record supplied HR only and no
+  power; no power value is invented. An auto-detected duplicate without HR
+  would instead appear only on the event metric it competed for.
 - [`examples/recorded-run-channel-split.json`](examples/recorded-run-channel-split.json)
   — one run, two observations: the event channel from the recorder, the HR
   channel from a declared chest strap, with an overlapping auto-detection

@@ -80,6 +80,41 @@ class ReportTests(unittest.TestCase):
 
 
 class ContractTests(unittest.TestCase):
+    def test_recorded_channel_merge_keeps_hr_only_record_on_power(self):
+        cases = json.loads(run_fixtures.FIXTURES.read_text())["cases"]
+        case = next(c for c in cases if c["id"] == "external-strap-beats-recorder-wrist")
+        expect = case["expect"]
+        power = next(o for o in expect["observations"] if o["metric"] == "avg_power_w")
+        self.assertEqual(power["merged_from_devices"], ["ring"])
+        answer = {"deduplication": "collapse", "abstains": False,
+                  "competing_preserved": [], "observations": expect["observations"]}
+        self.assertTrue(all(a["ok"] for a in run_fixtures.grade(case, answer)))
+        changed = json.loads(json.dumps(answer))
+        changed["observations"][0]["merged_from_devices"] = []
+        self.assertFalse(all(a["ok"] for a in run_fixtures.grade(case, changed)))
+
+    def test_autodetection_without_hr_does_not_gain_hr_merge(self):
+        cases = json.loads(run_fixtures.FIXTURES.read_text())["cases"]
+        case = next(c for c in cases if c["id"] == "recorded-overlaps-autodetected")
+        observations = {o["metric"]: o for o in case["expect"]["observations"]}
+        self.assertEqual(observations["distance_m"]["merged_from_devices"], ["oura"])
+        self.assertEqual(observations["avg_heart_rate"]["merged_from_devices"], [])
+
+    def test_sleep_metadata_does_not_inherit_hr_sensor_but_hrv_keeps_it(self):
+        cases = json.loads(run_fixtures.FIXTURES.read_text())["cases"]
+        sleep_metrics = {"total_sleep_time", "deep_sleep_min"}
+        for case in cases:
+            for obs in case["expect"]["observations"]:
+                if obs["metric"] in sleep_metrics:
+                    self.assertEqual(obs["selected_source"]["sensor_class"], "not_applicable")
+                if obs["metric"] == "hrv_rmssd_night" and obs["selected_source"]:
+                    self.assertIn(obs["selected_source"]["sensor_class"], ["wrist_optical", "ring_ppg"])
+        example = json.loads((run_fixtures.ROOT / "spec/examples/passive-conflict.json").read_text())
+        sleep, hrv = example
+        self.assertEqual(sleep["selected_source"]["sensor_class"], "not_applicable")
+        self.assertTrue(all(c["sensor_class"] == "not_applicable" for c in sleep["competing"]))
+        self.assertEqual({c["sensor_class"] for c in hrv["competing"]}, {"ring_ppg", "wrist_optical"})
+
     def check_mutation(self, directory, change):
         payload = json.loads(run_fixtures.FIXTURES.read_text())
         change(payload["cases"][0]["expect"])

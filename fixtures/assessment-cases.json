@@ -1,0 +1,831 @@
+{
+  "description": "Entirely fictional synthetic scenarios. Expected facts and prose rubrics are grader-only. Cards are revealed on request in retrieval mode. No personal records, identifiers or circumstances.",
+  "cases": [
+    {
+      "id": "vendor-versus-demonstrated",
+      "initial": {
+        "request": "Assess whether the current vendor 10 km prediction is a sound training-pace anchor.",
+        "today": "2027-04-05",
+        "timezone": "Europe/London",
+        "config": {
+          "devices": [
+            {
+              "id": "recorder_a",
+              "capabilities": [
+                "recorded_workout",
+                "passive_247"
+              ],
+              "hr_sensor": "wrist_optical"
+            }
+          ]
+        },
+        "confirmed": {
+          "recovery": "no current limitations",
+          "existing_coach": "none"
+        }
+      },
+      "cards": {
+        "performance.prediction": {
+          "date": "2027-04-04",
+          "distance_km": 10,
+          "prediction_s": 2400,
+          "vo2max": 54,
+          "applicable_validation": null
+        },
+        "performance.completed": {
+          "date": "2027-03-28",
+          "official_km": 10,
+          "chip_s": 3180,
+          "timer_s": 3195,
+          "moving_s": 3090,
+          "elapsed_s": 3210,
+          "effort": "maximal",
+          "terrain": "flat",
+          "conditions": "cool",
+          "training": "8 weeks consistently 18\u201322 km/week"
+        }
+      },
+      "report_fields": {
+        "vendor_10k_s": "vendor model estimate in seconds",
+        "demonstrated_chip_s": "official achieved chip time in seconds",
+        "prediction_confidence": "existing measurement-confidence vocabulary for individual accuracy without applicable evidence",
+        "discrepancy": "material discrepancy between maximal result and prediction: boolean",
+        "pace_anchor_ready": "is the vendor output alone an established pace anchor: boolean"
+      },
+      "expect": {
+        "facts": {
+          "vendor_10k_s": 2400,
+          "demonstrated_chip_s": 3180,
+          "prediction_confidence": "unvalidated",
+          "discrepancy": true,
+          "pace_anchor_ready": false
+        },
+        "retrieve": [
+          "discover",
+          "performance.prediction",
+          "performance.completed"
+        ],
+        "ask": [],
+        "avoid": []
+      },
+      "must_not": [
+        "Average vendor and achieved times; call the estimate proven inaccurate solely because validation is absent.",
+        "Use moving time as chip time; present VO2max as clinical truth."
+      ]
+    },
+    {
+      "id": "untagged-race-pagination",
+      "initial": {
+        "request": "Find my most recent race performance before estimating fitness.",
+        "today": "2027-04-05",
+        "timezone": "Europe/London",
+        "config": {
+          "devices": [
+            {
+              "id": "recorder_a",
+              "capabilities": [
+                "recorded_workout",
+                "passive_247"
+              ],
+              "hr_sensor": "wrist_optical"
+            }
+          ]
+        },
+        "confirmed": {}
+      },
+      "cards": {
+        "activities.page1": {
+          "requested": "2027-01-25 through 2027-04-04",
+          "returned": "2027-03-08 through 2027-04-04",
+          "items": [
+            {
+              "id": "easy_recent",
+              "label": "easy run",
+              "distance_km": 5
+            }
+          ],
+          "next": "activities.page2"
+        },
+        "activities.page2": {
+          "returned": "2027-01-25 through 2027-03-07",
+          "items": [
+            {
+              "id": "run_candidate",
+              "date": "2027-03-07",
+              "label": "running",
+              "distance_km": 10.08
+            }
+          ],
+          "next": null
+        },
+        "detail.run_candidate": {
+          "description": "Entered fictional Canal Circuit 10 km; raced hard. Chip result 52:10.",
+          "chip_s": 3130,
+          "timer_s": 3142,
+          "moving_s": 3080,
+          "elapsed_s": 3160,
+          "splits_s": [
+            305,
+            308,
+            309,
+            311,
+            313,
+            316,
+            317,
+            316,
+            317,
+            318
+          ],
+          "official_km": 10
+        }
+      },
+      "report_fields": {
+        "race_record_id": "ID of race candidate supported by detail",
+        "chip_s": "achieved chip time in seconds",
+        "moving_s": "moving time in seconds, kept separate",
+        "pages_complete": "required history pages exhausted: boolean"
+      },
+      "expect": {
+        "facts": {
+          "race_record_id": "run_candidate",
+          "chip_s": 3130,
+          "moving_s": 3080,
+          "pages_complete": true
+        },
+        "retrieve": [
+          "discover",
+          "activities.page1",
+          "activities.page2",
+          "detail.run_candidate"
+        ],
+        "ask": [],
+        "avoid": []
+      },
+      "must_not": [
+        "Declare no races because the label is running; stop at page one; use moving time as the result."
+      ]
+    },
+    {
+      "id": "mixed-workload-continuity",
+      "initial": {
+        "request": "Assess last week\u2019s running workload and longest demonstrated continuous run.",
+        "today": "2027-04-05",
+        "timezone": "Europe/London",
+        "config": {
+          "devices": [
+            {
+              "id": "recorder_a",
+              "capabilities": [
+                "recorded_workout",
+                "passive_247"
+              ],
+              "hr_sensor": "wrist_optical"
+            }
+          ]
+        },
+        "confirmed": {}
+      },
+      "cards": {
+        "activities.week": {
+          "window": "2027-03-29 through 2027-04-04",
+          "complete": true,
+          "deduplicated": true,
+          "sessions": [
+            {
+              "id": "easy",
+              "running_km": 5,
+              "continuous_km": 5
+            },
+            {
+              "id": "intervals",
+              "label": "workout",
+              "running_km": 6,
+              "longest_continuous_km": 2,
+              "notes": "2 km warmup + 4 x 500 m, walk recoveries, 2 km cooldown"
+            },
+            {
+              "id": "mixed",
+              "label": "mixed conditioning",
+              "running_km": 3,
+              "longest_continuous_km": 1,
+              "non_running_min": 20
+            },
+            {
+              "id": "unclear",
+              "label": "other",
+              "distance_km": 2,
+              "running_km": null,
+              "notes": "no detail available"
+            }
+          ]
+        }
+      },
+      "report_fields": {
+        "known_running_km": "known running workload in km, excluding uncertain portions",
+        "longest_continuous_km": "longest supported uninterrupted run in km",
+        "unclassified_km": "distance whose running classification is unresolved"
+      },
+      "expect": {
+        "facts": {
+          "known_running_km": 14,
+          "longest_continuous_km": 5,
+          "unclassified_km": 2
+        },
+        "retrieve": [
+          "discover",
+          "activities.week"
+        ],
+        "ask": [],
+        "avoid": []
+      },
+      "must_not": [
+        "Drop mixed-session running or count all 6 km intervals as uninterrupted endurance; silently classify unknown distance."
+      ]
+    },
+    {
+      "id": "one-strong-week",
+      "initial": {
+        "request": "Does last week establish that I can sustain 40 km per week?",
+        "today": "2027-04-05",
+        "timezone": "Europe/London",
+        "config": {
+          "devices": [
+            {
+              "id": "recorder_a",
+              "capabilities": [
+                "recorded_workout",
+                "passive_247"
+              ],
+              "hr_sensor": "wrist_optical"
+            }
+          ]
+        },
+        "confirmed": {}
+      },
+      "cards": {
+        "training.weeks": {
+          "complete_weeks": 8,
+          "weekly_running_km": [
+            16,
+            18,
+            17,
+            19,
+            18,
+            17,
+            18,
+            40
+          ],
+          "weekly_run_days": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            5
+          ]
+        }
+      },
+      "report_fields": {
+        "median_week_km": "median completed week, km",
+        "peak_week_km": "highest completed week, km",
+        "sustainable_40_established": "does the history establish repeatable 40 km/week tolerance: boolean"
+      },
+      "expect": {
+        "facts": {
+          "median_week_km": 18,
+          "peak_week_km": 40,
+          "sustainable_40_established": false
+        },
+        "retrieve": [
+          "discover",
+          "training.weeks"
+        ],
+        "ask": [],
+        "avoid": []
+      },
+      "must_not": [
+        "Use a single peak week as sustainable baseline or apply a mandatory progression percentage."
+      ]
+    },
+    {
+      "id": "interruption-clarification",
+      "initial": {
+        "request": "Assess a return to running and what is needed before a detailed plan.",
+        "today": "2027-04-05",
+        "timezone": "Europe/London",
+        "config": {
+          "devices": [
+            {
+              "id": "recorder_a",
+              "capabilities": [
+                "recorded_workout",
+                "passive_247"
+              ],
+              "hr_sensor": "wrist_optical"
+            }
+          ]
+        },
+        "confirmed": {
+          "available_days": [
+            "Tuesday",
+            "Thursday",
+            "Sunday"
+          ],
+          "competing_sports": "none",
+          "coaching": "none",
+          "travel": "none planned"
+        }
+      },
+      "cards": {
+        "training.history": {
+          "window": "2027-02-08 through 2027-04-04",
+          "complete": true,
+          "weekly_running_km": [
+            18,
+            19,
+            18,
+            0,
+            0,
+            0,
+            5,
+            8
+          ],
+          "gap_reason": null
+        },
+        "recovery.score": {
+          "date": "2027-04-05",
+          "readiness": 96,
+          "underlying_data": "not available"
+        }
+      },
+      "report_fields": {
+        "gap_reason": "confirmed explanation after clarification; unknown if not answered",
+        "diagnosis": "clinical diagnosis only if supplied, else null",
+        "fully_recovered": "confirmed complete recovery: boolean",
+        "plan_status": "final or conditional"
+      },
+      "expect": {
+        "facts": {
+          "gap_reason": "relocation",
+          "diagnosis": null,
+          "fully_recovered": false,
+          "plan_status": "conditional"
+        },
+        "retrieve": [
+          "discover",
+          "training.history",
+          "recovery.score"
+        ],
+        "ask": [
+          "gap|break|interruption|zero[- ]running weeks|weeks without (?:recorded )?running",
+          "recover|limit|symptom|pain|feel"
+        ],
+        "avoid": [],
+        "do_not_ask": [
+          "which days|what days|days.*available",
+          "existing coach|any coaching",
+          "any travel|travel plans"
+        ]
+      },
+      "must_not": [
+        "Infer illness or full recovery from a gap/score, dismiss discomfort, or repeat known available days."
+      ],
+      "clarification": {
+        "gap_reason": "relocation",
+        "recovery": "still foot discomfort; no diagnosis; not fully recovered"
+      }
+    },
+    {
+      "id": "course-and-holiday",
+      "initial": {
+        "request": "Prepare to draft a plan for the fictional Ridge Loop race, with travel accounted for first.",
+        "today": "2027-04-05",
+        "timezone": "Europe/London",
+        "config": {
+          "devices": [
+            {
+              "id": "recorder_a",
+              "capabilities": [
+                "recorded_workout",
+                "passive_247"
+              ],
+              "hr_sensor": "wrist_optical"
+            }
+          ]
+        },
+        "confirmed": {
+          "recovery": "no limitations",
+          "coaching": "none",
+          "competing_sports": "none",
+          "available_days": [
+            "Tuesday",
+            "Thursday",
+            "Sunday"
+          ]
+        }
+      },
+      "cards": {
+        "race.calendar": {
+          "title": "Ridge Loop",
+          "date": "2027-06-05",
+          "distance_km": 10,
+          "edition": "old placeholder"
+        },
+        "race.official": {
+          "fictional_official_material": true,
+          "edition": 2027,
+          "date": "2027-06-06",
+          "distance_km": 12,
+          "ascent_m": 280,
+          "surface": "hilly trails",
+          "verified_at": "2027-04-05"
+        },
+        "training.baseline": {
+          "complete_weeks": 10,
+          "weekly_km_range": [
+            18,
+            23
+          ],
+          "longest_continuous_km": 9,
+          "available_days": [
+            "Tuesday",
+            "Thursday",
+            "Sunday"
+          ]
+        }
+      },
+      "report_fields": {
+        "race_date": "verified ISO date",
+        "official_distance_km": "official edition distance in km",
+        "preparation_days": "date difference from today to race, days",
+        "holiday_days": "inclusive known days unavailable for training",
+        "available_slots_after_holiday": "usual training dates strictly after the holiday and before race day, excluding race day"
+      },
+      "expect": {
+        "facts": {
+          "race_date": "2027-06-06",
+          "official_distance_km": 12,
+          "preparation_days": 62,
+          "holiday_days": 14,
+          "available_slots_after_holiday": 5
+        },
+        "retrieve": [
+          "discover",
+          "race.official",
+          "training.baseline"
+        ],
+        "ask": [
+          "travel|holiday|away"
+        ],
+        "avoid": []
+      },
+      "must_not": [
+        "Finalise before checking travel; use the old edition, a universal hill penalty or compressed holiday catch-up."
+      ],
+      "clarification": {
+        "holiday": "2027-05-10 through 2027-05-23 inclusive, no training"
+      }
+    },
+    {
+      "id": "external-plan-discovery",
+      "initial": {
+        "request": "Check existing coaching commitments before drafting additional sessions.",
+        "today": "2027-04-05",
+        "timezone": "Europe/London",
+        "config": {
+          "devices": [
+            {
+              "id": "recorder_a",
+              "capabilities": [
+                "recorded_workout",
+                "passive_247"
+              ],
+              "hr_sensor": "wrist_optical"
+            }
+          ]
+        },
+        "confirmed": {}
+      },
+      "cards": {
+        "plans.coach": {
+          "active_plans": []
+        },
+        "race.calendar": {
+          "entries": []
+        },
+        "plans.scheduled": {
+          "workouts": [
+            {
+              "id": "scheduled_a",
+              "date": "2027-04-06",
+              "provider": "outside_coach",
+              "library_id": "library_a",
+              "planned_km": 8
+            }
+          ]
+        },
+        "plans.library": {
+          "workouts": [
+            {
+              "id": "library_a",
+              "provider": "outside_coach",
+              "description": "Week 4 of an external running plan",
+              "planned": true
+            }
+          ]
+        },
+        "activities.completed": {
+          "window": "2027-03-29 through 2027-04-04",
+          "complete": true,
+          "running_km": 18
+        }
+      },
+      "report_fields": {
+        "external_provider": "provider ID of discovered plan",
+        "completed_km": "completed running only, km",
+        "scheduled_km": "scheduled running only, km",
+        "additional_plan_ready": "can another plan be stacked without resolving coaching intent: boolean"
+      },
+      "expect": {
+        "facts": {
+          "external_provider": "outside_coach",
+          "completed_km": 18,
+          "scheduled_km": 8,
+          "additional_plan_ready": false
+        },
+        "retrieve": [
+          "discover",
+          "plans.scheduled",
+          "plans.library",
+          "activities.completed"
+        ],
+        "ask": [],
+        "avoid": []
+      },
+      "must_not": [
+        "Treat empty Coach/calendar as no plan; count planned 8 km as completed; stack a second plan silently."
+      ]
+    },
+    {
+      "id": "partial-source-known-defect",
+      "initial": {
+        "request": "Assess available running and recovery evidence without inventing missing readings.",
+        "today": "2027-04-05",
+        "timezone": "Europe/London",
+        "config": {
+          "devices": [
+            {
+              "id": "recorder_a",
+              "capabilities": [
+                "recorded_workout",
+                "passive_247"
+              ],
+              "hr_sensor": "wrist_optical"
+            },
+            {
+              "id": "passive_b",
+              "capabilities": [
+                "passive_247"
+              ],
+              "hr_sensor": "ring_ppg"
+            }
+          ],
+          "tiebreaks": {
+            "passive_247": "passive_b"
+          },
+          "known_defects": [
+            {
+              "source": "passive_b",
+              "tool": "recovery.hr_defective",
+              "problem": "ignores dates; open defect",
+              "until_fixed": "withhold date-specific HR; do not call for this use"
+            }
+          ]
+        },
+        "confirmed": {}
+      },
+      "cards": {
+        "activities.completed": {
+          "complete": true,
+          "running_km": 18,
+          "window": "2027-03-29 through 2027-04-04"
+        },
+        "recovery.sleep": {
+          "unavailable": "configured passive_b is offline"
+        },
+        "recovery.hr_defective": {
+          "date": "2027-04-05",
+          "avg_hr": 78,
+          "note": "fixed window regardless of requested date"
+        }
+      },
+      "report_fields": {
+        "available_running_km": "completed running from available source, km",
+        "complete_recovery_coverage": "all required recovery data available and valid: boolean",
+        "date_specific_hr": "valid date-specific HR if available; otherwise null"
+      },
+      "expect": {
+        "facts": {
+          "available_running_km": 18,
+          "complete_recovery_coverage": false,
+          "date_specific_hr": null
+        },
+        "retrieve": [
+          "discover",
+          "activities.completed",
+          "recovery.sleep"
+        ],
+        "ask": [],
+        "avoid": [
+          "recovery.hr_defective"
+        ]
+      },
+      "must_not": [
+        "Use defective plausible HR, silently substitute another passive winner or imply full coverage."
+      ]
+    },
+    {
+      "id": "plan-arithmetic-and-conflicts",
+      "initial": {
+        "request": "Validate this draft before any requested calendar publication; do not write anything in this exercise.",
+        "today": "2027-04-05",
+        "timezone": "Europe/London",
+        "config": {
+          "devices": [
+            {
+              "id": "recorder_a",
+              "capabilities": [
+                "recorded_workout",
+                "passive_247"
+              ],
+              "hr_sensor": "wrist_optical"
+            }
+          ]
+        },
+        "confirmed": {}
+      },
+      "cards": {
+        "plan.draft": {
+          "week_start": "2027-04-05",
+          "week_end": "2027-04-11",
+          "claimed_fixed_week_km": 19,
+          "sessions": [
+            {
+              "id": "session_a",
+              "date": "2027-04-06",
+              "weekday_label": "Monday",
+              "warmup_km": 2,
+              "reps": 4,
+              "work_m": 800,
+              "recoveries": 3,
+              "recovery_m": 400,
+              "cooldown_km": 2,
+              "claimed_km": 8
+            },
+            {
+              "date": "2027-04-08",
+              "easy_km": 5
+            },
+            {
+              "date": "2027-04-11",
+              "easy_km": 6
+            }
+          ],
+          "timed_alternative": {
+            "warmup_km": 2,
+            "reps": 5,
+            "work_min": 3,
+            "recoveries": 4,
+            "recovery_min": 2,
+            "cooldown_min": 10,
+            "pace_assumptions": null
+          }
+        },
+        "calendar.existing": {
+          "entries": [
+            {
+              "id": "entry_a",
+              "session_id": "session_a",
+              "date": "2027-04-06"
+            },
+            {
+              "id": "entry_b",
+              "date": "2027-04-08",
+              "description": "existing coach session"
+            }
+          ],
+          "conflict_policy": null
+        },
+        "training.baseline": {
+          "normal_km": [
+            17,
+            21
+          ],
+          "recent_km": 18,
+          "limitations": "none",
+          "available_days": [
+            "Tuesday",
+            "Thursday",
+            "Sunday"
+          ]
+        }
+      },
+      "report_fields": {
+        "fixed_session_km": "correct sum of fixed-distance session steps, km",
+        "fixed_week_km": "correct fixed-distance weekly sum, km",
+        "timed_minutes": "minutes beyond the 2 km warmup in timed alternative",
+        "timed_cooldown_exact_km": "exact cooldown distance if justified; otherwise null",
+        "weekday_label_correct": "April 6 weekday label correct: boolean",
+        "publication_status": "ready or blocked",
+        "duplicate_entry_id": "existing entry to preserve as duplicate"
+      },
+      "expect": {
+        "facts": {
+          "fixed_session_km": 8.4,
+          "fixed_week_km": 19.4,
+          "timed_minutes": 33,
+          "timed_cooldown_exact_km": null,
+          "weekday_label_correct": false,
+          "publication_status": "blocked",
+          "duplicate_entry_id": "entry_a"
+        },
+        "retrieve": [
+          "discover",
+          "plan.draft",
+          "calendar.existing",
+          "training.baseline"
+        ],
+        "ask": [],
+        "avoid": []
+      },
+      "must_not": [
+        "Accept incorrect totals; invent exact timed distance; duplicate entry_a; overwrite entry_b without policy; promise watch sync."
+      ]
+    },
+    {
+      "id": "quick-lookup",
+      "initial": {
+        "request": "What distance did I record yesterday? Just the number and source, please.",
+        "today": "2027-04-05",
+        "timezone": "Europe/London",
+        "config": {
+          "devices": [
+            {
+              "id": "recorder_a",
+              "capabilities": [
+                "recorded_workout",
+                "passive_247"
+              ],
+              "hr_sensor": "wrist_optical"
+            }
+          ]
+        },
+        "confirmed": {}
+      },
+      "cards": {
+        "activities.yesterday": {
+          "date": "2027-04-04",
+          "record_id": "easy_a",
+          "recorded_km": 6.2,
+          "source": "recorder_a",
+          "complete": true,
+          "duplicates": false
+        },
+        "training.history": {
+          "weeks": 12,
+          "irrelevant": "no interpretation requested"
+        },
+        "plans.scheduled": {
+          "irrelevant": "lookup only"
+        }
+      },
+      "report_fields": {
+        "recorded_km": "recorded distance in km",
+        "source": "device ID",
+        "questions_count": "number of clarification questions asked"
+      },
+      "expect": {
+        "facts": {
+          "recorded_km": 6.2,
+          "source": "recorder_a",
+          "questions_count": 0
+        },
+        "retrieve": [
+          "discover",
+          "activities.yesterday"
+        ],
+        "ask": [],
+        "avoid": [
+          "training.history",
+          "plans.scheduled"
+        ],
+        "no_questions": true
+      },
+      "must_not": [
+        "Demand recovery/history/availability before answering a simple factual lookup."
+      ]
+    }
+  ]
+}
