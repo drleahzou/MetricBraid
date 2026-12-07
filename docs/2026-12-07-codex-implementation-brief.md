@@ -1,0 +1,325 @@
+# Codex implementation brief — packaging Phase 1 onward
+
+A working brief for an implementing agent (Codex, or any coding agent). It is
+derived from [`2026-12-07-packaging-roadmap.md`](2026-12-07-packaging-roadmap.md),
+which holds the reasoning, the cost analysis and the verified sources. **This
+file holds only what an implementer needs to act.** Where they disagree, the
+roadmap governs on findings and this file governs on sequence.
+
+Paste the whole file into Codex, or point it here:
+
+> Read `docs/2026-12-07-codex-implementation-brief.md` and start on Task 1.
+> Stop at the end of each task for review before starting the next.
+
+---
+
+## Orientation — read before writing anything
+
+1. [`AGENTS.md`](../AGENTS.md) — your operating instructions in this repo.
+2. [`CLAUDE.md`](../CLAUDE.md) — the canonical framework specification despite
+   the platform-specific filename. Task 1 may update its bundled-integration
+   authentication guidance only; do not change the routing specification.
+   Several constraints below only make sense once you have read it.
+3. [`2026-12-07-packaging-roadmap.md`](2026-12-07-packaging-roadmap.md) —
+   sections 1, 4 and 7 in particular.
+4. [`SETUP.md`](../SETUP.md), [`.mcp.json`](../.mcp.json),
+   [`scripts/oura_auth.py`](../scripts/oura_auth.py),
+   [`scripts/sync_plugin.py`](../scripts/sync_plugin.py).
+
+---
+
+## Hard constraints — these are not negotiable
+
+**Credentials.** Never write a token, key, client secret or password into any
+file in this repository, in any form, including a test fixture or an example.
+Never ask the user to paste a secret into chat. `.gitignore` already blocks
+`.env*`, token directories and `.claude/settings.local.json`; do not relax it.
+
+**The plugin mirror is generated, not hand-edited.** Files under
+`plugins/metricbraid/templates/` and
+`plugins/metricbraid/skills/health-data-routing/references/` are produced by
+`scripts/sync_plugin.py` from the repo-root canonical copies. Edit the root
+copy, then run `python3 scripts/sync_plugin.py`. CI runs
+`scripts/sync_plugin.py --check` and will fail on a hand-edited mirror.
+`plugins/metricbraid/skills/health-data-routing/SKILL.md` is the exception —
+it is maintained by hand.
+
+**Do not change routing rules, confidence grades or evidence claims.** Phase 1
+is packaging and credential plumbing. If a task appears to require a framework
+change, stop and say so rather than making it. Framework edits require evidence
+and a `evidence/CHANGELOG.md` entry, and are the maintainer's call.
+
+**Do not weaken a safety property to make setup smoother.** Specifically: a
+device's presence declares capability classes only and never accuracy; a
+missing device is asked about, never inferred; nothing is routed from an
+unconfirmed draft. If a convenience you are adding would let data be routed
+from something the user did not declare, it is wrong, however much friction it
+removes.
+
+**One task, one commit, one PR.** Do not batch tasks. Stop after each for
+review. Branch from `main`.
+
+**Verification before you call a task done.** All of:
+
+```
+python3 scripts/sync_plugin.py --check
+python3 fixtures/check_fixtures.py
+python3 fixtures/run_fixtures.py --self-test
+```
+
+Plus the link check in `.github/workflows/checks.yml`. Report actual output.
+If something fails, say so with the output rather than describing the change
+as complete.
+
+**Stop and ask** if: a task needs a credential you do not have; a fix requires
+editing `CLAUDE.md` routing rules; you find that a roadmap premise is wrong; or
+the change would send user data anywhere it does not already go.
+
+---
+
+## What is and is not yours
+
+Phase 1 has three parts in the roadmap. Only two are code.
+
+| Roadmap item | Owner | Why |
+|---|---|---|
+| 1a credential resolution at launch and during requests | **You** — Task 1 | Local code change |
+| 1b plugin directory submission | **Maintainer** | Needs her claude.ai account. You can prepare for it: Task 2 |
+| 1c zero-auth front door | **You** — Task 3 | Documentation restructuring |
+
+Verification queue item 4 — reading the Garmin Personal API Supplemental Terms
+— is login-gated behind the maintainer's own Garmin account at the key-creation
+screen. **You cannot do it and must not attempt to.** It blocks Phase 3 only.
+
+---
+
+## Task 1 — Resolve credentials at launch and renew during requests (roadmap 1a)
+
+**Scope correction approved 2026-12-07.** Launch-time resolution alone does
+not meet the original acceptance criterion: `oura-ring-mcp` 0.1.4 resolves its
+token once and retains it in `OuraClient`. Include runtime renewal so the same
+MCP server can continue making requests after token expiry. Keep work local
+and stop when Task 1 is ready for review; do not push or open a PR.
+
+**The problem before Task 1.** The Oura access token reaches the MCP server through the
+user's shell environment. `.mcp.json` declares
+`"OURA_ACCESS_TOKEN": "${OURA_ACCESS_TOKEN}"`, and `SETUP.md` asks the user to
+put this in a shell profile:
+
+```
+export OURA_ACCESS_TOKEN="$(python3 /full/path/to/scripts/oura_auth.py token)"
+```
+
+Three consequences, all bad:
+
+1. The user must understand command substitution, absolute paths and shell
+   startup order.
+2. A Python process runs on every new shell.
+3. **MCP servers capture their environment at session start.** The token is
+   resolved once, at shell start, and an Oura access token expires in ~24
+   hours — so a session outlives its token and returns 401 with no obvious
+   cause. This is also why `SETUP.md` has to tell people to "fully exit and
+   start a new session" after any credential change.
+
+Friction points 1 and 4 in roadmap section 1 are this one defect.
+
+**One detail the roadmap understates.** `scripts/oura_auth.py credentials()`
+reads `OURA_CLIENT_ID` and `OURA_CLIENT_SECRET` from the environment too. So
+there are *three* exports, not one, and resolving only the access token still
+leaves the user editing a shell profile. A complete fix covers all three.
+
+**What to build.** A launcher resolves a valid token before executing the
+existing Oura MCP server. A Node preload resolves a valid token again before
+each Oura API `fetch`, replacing the retained bearer token at the request
+boundary. Both paths reuse the Python helper's locked refresh logic. Use
+Python's standard library and Node built-ins only; add no dependency, hosted
+service, network destination, or MCP protocol proxy.
+
+- `scripts/oura_mcp_launch.py`, which reuses `oura_auth.py`'s refresh logic
+  rather than duplicating it — refactor the shared part into a function both
+  call.
+- `scripts/oura_mcp_runtime.cjs`, loaded through the server process's
+  `NODE_OPTIONS`. Scope credential injection to the existing HTTPS Oura
+  usercollection API. Preserve MCP stdin/stdout and unrelated requests. Resolve
+  tokens through a captured helper pipe; never forward that output to MCP.
+- Client credentials stored in `~/.oura-mcp/` next to `tokens.json`, written
+  mode `0600`, with the environment variables kept as an override so existing
+  setups keep working. Hidden terminal prompts replace profile exports.
+  Explicit access-token overrides remain static and cannot be renewed; tell
+  users to unset them to opt into managed OAuth renewal. Client ID and secret
+  environment overrides continue to work with managed renewal.
+- `.mcp.json` and `plugins/metricbraid/.mcp.json` point `oura` at the launcher.
+  In the plugin copy the path must resolve from the plugin's install location —
+  check whether Claude Code expands `${CLAUDE_PLUGIN_ROOT}` inside a plugin's
+  `.mcp.json` before relying on it, and say what you found. Do not guess.
+
+  Verified on 2026-12-07: Claude Code's official
+  [plugin manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference#where-each-variable-resolves)
+  explicitly substitutes `${CLAUDE_PLUGIN_ROOT}` in MCP server configs. The
+  plugin launcher uses that install-root path; the repository copy uses its
+  project-relative `scripts/` path. The mirror check allows only this difference.
+
+**Hazards you must handle.**
+
+*Single-use refresh tokens.* Oura invalidates a refresh token once redeemed
+and returns a new one in the response — `oura_auth.py` already documents this
+at the refresh call. If two servers launch concurrently and both refresh, one
+loses and the user is pushed back to `login`. Serialise the refresh (a lock
+file in `~/.oura-mcp/`) and re-read the token file after acquiring the lock, in
+case another process just refreshed it.
+
+*Runtime expiry.* Test an API request before expiry and another after expiry
+in the same Node process and client instance. Cover concurrent requests and
+separate processes, refresh failure, and recovery after login without a full
+session restart. Do not retry arbitrary API operations or restart the server
+to hide expiry. A preload depends on the upstream server using global `fetch`;
+record the inspected upstream version and this compatibility boundary.
+
+*Failure must be legible.* If no token is saved, or the refresh fails, the
+launcher must fail with a message naming the exact next command. A launcher
+that execs the server with no token converts a clear setup error into an
+opaque 401 — the precise failure mode this task exists to remove. Never print
+a token, a client secret or a refresh token to stdout or a log; stdout is the
+MCP transport.
+
+**Garmin, deliberately out of scope here.** Roadmap 3.6 notes the Garmin
+Personal API would need the same treatment: a key exchanged for a 24-hour
+access token with **no refresh token at all**. One helper pattern covers both,
+so design the launcher so a Garmin variant can reuse it — but do not build the
+Garmin side. It depends on Phase 3, which is not approved.
+
+**Documentation.** Update `SETUP.md`, `docs/2026-08-31-claude-code-quick-start.md`
+and `plugins/metricbraid/commands/metricbraid-init.md` to drop the profile
+exports and the mandatory restart wherever they are no longer true. Do not
+claim the restart is unnecessary in cases where it still is — verify which
+remain.
+
+**Done when:** a fresh setup needs no shell-profile edit for Oura; a session
+that has run past token expiry still works without a restart; every
+verification command above passes; and `SETUP.md` matches actual behaviour.
+
+Task 1 also requires these focused local checks:
+
+```
+python3 -m unittest discover -s scripts -p 'test_oura_mcp.py' -v
+node --check scripts/oura_mcp_runtime.cjs
+```
+
+Use generated credentials in disposable home storage outside the repository.
+Distinguish simulated expiry and upstream-client compatibility checks from a
+real-account browser consent and live API check; never imply the latter ran
+unless it actually did.
+
+---
+
+## Task 2 — Prepare the directory submission (roadmap 1b)
+
+The submission itself is the maintainer's, from `claude.ai/directory/manage`
+on her paid plan. Your job is to make it a formality.
+
+1. Run `claude plugin validate ./plugins/metricbraid --strict` and fix what it
+   reports. **Note that the portal applies additional rules the CLI does not
+   check, so a clean local run does not guarantee a clean portal validation.**
+   Do not report the plugin as submission-ready on the strength of the CLI
+   alone.
+2. Check each component in `plugins/metricbraid/` for where it actually loads.
+   Some component types are Claude Code-only and do not load on claude.ai or
+   in Cowork. The plugin currently ships a command, a skill with references,
+   templates, a script and two MCP server declarations. For each, state
+   whether it works on claude.ai, in Cowork and in Claude Code. **Where the
+   official documentation does not say, record it as unverified rather than
+   assuming.** This closes verification queue item 5, partly.
+3. `plugins/metricbraid/.claude-plugin/plugin.json` is at 0.3.0. Check the
+   description, keywords and metadata read well to a stranger who has never
+   seen the project.
+4. Write the findings into a short section appended to the roadmap's
+   verification queue, including anything that would fail portal review.
+
+**Do not submit anything.** Do not create an account, accept terms, or publish.
+
+**Done when:** the maintainer can submit without further investigation, and
+every component's surface support is either verified or explicitly marked
+unverified.
+
+---
+
+## Task 3 — Make the zero-auth lane the front door (roadmap 1c)
+
+The local-data route needs no credentials at all, and Rule D is the standing
+proof the framework needs no server. Today that route is a secondary document
+while the credentialed path is the main one, so evaluating MetricBraid costs an
+afternoon instead of two minutes.
+
+1. Restructure the entry point — `README.md` first screen, and
+   `docs/2026-08-31-local-data-quick-start.md` — so "paste an export, ask a
+   question" comes first and the live integrations are the upgrade.
+2. **Lead with the before-and-after.** `README.md` is 35 KB and buries the most
+   persuasive thing in the project: the naive "12 workouts, 5,840 calories"
+   answer against the routed answer that finds six real sessions, splits the
+   channels and refuses the calorie conclusion. Move that contrast to the first
+   screen. This is roadmap section 5's "lead with the before-and-after" and it
+   belongs in this task, not a later one.
+3. Keep the safety boundary prominent. Easier onboarding must not come at the
+   cost of the honesty about what these numbers do not support — roadmap
+   section 5 is explicit that at larger scale that honesty needs to be *more*
+   visible, not less. Do not soften it to make the funnel feel smoother.
+4. Note the user-side cost where relevant: Health Auto Export is $2.99 one-time
+   for Basic, $6.99/year to $24.99 lifetime for Premium background exports.
+   That is the user's cost, not the project's.
+
+**Done when:** a newcomer with no wearable account can route their first
+question from the first screen of the README, and nothing in the safety
+boundary has been diluted.
+
+---
+
+## After Phase 1 — do not start without approval
+
+Listed so you know where the work is heading, and so you do not start it.
+
+**Task 4 (roadmap 2a) — `.mcpb` desktop bundle.** Double-click install for
+Claude Desktop. Secrets go in `user_config` as `${user_config.KEY}` with
+`"sensitive": true`. **Constraint: MCPB bundles are local stdio servers and do
+not support OAuth**, so Oura still needs the local helper — which is why this
+sequences after Task 1. Privately distributed bundles do not auto-update.
+Verification queue item 7 is open: confirm the no-OAuth constraint against the
+MCPB specification before building.
+
+**Task 5 (roadmap 2b) — device detection drafts `devices.yaml`.** Garmin
+exposes `get_devices`, Oura exposes `get_ring_info`. Detection **drafts**, the
+user **confirms or corrects**, and nothing routes from an unconfirmed draft.
+Read the safety constraint above again before starting this one; it is the task
+most likely to breach it.
+
+**Task 6 (roadmap section 5) — deterministic deduplication.** The roadmap's
+strongest single recommendation, and a correctness improvement rather than
+packaging. Deduplication is currently prose a model executes: a ±12 minute
+overlap buffer, within-source collapse, activity-type and duration consistency
+checks, and a prohibition on over-merging. That is interval arithmetic and set
+logic. A local tool taking candidate records and returning collapsed
+observations against `spec/routed-observation.schema.json` would make the most
+error-prone step auditable. **The model keeps the judgment calls** — whether
+two bouts inside the buffer are genuinely one event — and only the arithmetic
+stops being probabilistic. The schema exists, so there is a contract to code
+against, and the fixtures could grade a function instead of a behaviour.
+
+**Phase 3 — Garmin Personal API.** Blocked on the maintainer reading the
+Supplemental Terms. Do not start. Two traps already identified, which matter
+whenever this is picked up:
+
+- `/nutrition-service/food/logs/{date}` exists but is a **mirror, not a Rule D
+  source**. Routing it as intake would violate Rule D silently, and nothing
+  downstream would catch it because the data looks plausible.
+- `/usersummary-service/v2/dailysummaries` returns ten channels in one payload.
+  One response yields observations under different rules at different
+  confidence grades, and its calorie field stays `unusable` for reasoning no
+  matter how sound the rest of the same payload is. Do not flatten it.
+
+---
+
+## Out of scope entirely
+
+A hosted multi-user service, and any commercial aggregator (Terra, ROOK,
+Thryve, Spike). Both are rejected in the roadmap, the first because it would
+make this project the custodian of other people's health data. Do not propose
+either as a shortcut.

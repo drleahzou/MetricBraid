@@ -48,13 +48,17 @@ Choose the simplest route that matches your needs:
 
   > Connect my selected MetricBraid data sources in this project. Reuse the
   > server definitions in `.mcp.json`, translate only those selected sources
-  > into project-scoped Codex MCP configuration, keep all secrets in
-  > environment variables, and show me the proposed configuration before
+  > into project-scoped Codex MCP configuration, keep Oura credentials in its
+  > private home cache, and show me the proposed configuration before
   > writing it.
 
 Claude's `.mcp.json` is not loaded automatically by Codex. Codex will explain
 the required `.codex/config.toml` change and ask before writing it. Restart the
-Codex session after authentication or MCP configuration changes.
+Codex session after MCP configuration or inherited environment changes. Saved
+Oura OAuth credentials renew during requests without restarting the session;
+after first login, reconnect the server if the client supports it, or restart
+if it does not. Resolve the launcher's path from the repository, even if the
+MCP client uses a different working directory.
 
 ## 5. Verify
 

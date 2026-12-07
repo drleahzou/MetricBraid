@@ -132,6 +132,8 @@ def plan() -> list[tuple[Path, Path]]:
         (ROOT / "food-log.example.csv", TEMPLATES / "food-log.example.csv"),
         (ROOT / "SETUP.md", PLUGIN / "SETUP.md"),
         (ROOT / "scripts" / "oura_auth.py", PLUGIN_SCRIPTS / "oura_auth.py"),
+        (ROOT / "scripts" / "oura_mcp_launch.py", PLUGIN_SCRIPTS / "oura_mcp_launch.py"),
+        (ROOT / "scripts" / "oura_mcp_runtime.cjs", PLUGIN_SCRIPTS / "oura_mcp_runtime.cjs"),
         (ROOT / "spec" / "routed-observation.md", SKILL_REFS / "routed-observation.md"),
         (ROOT / "spec" / "2026-12-07-holistic-assessment.md",
          SKILL_REFS / "2026-12-07-holistic-assessment.md"),
@@ -169,10 +171,12 @@ def render(src: Path, dest: Path) -> str:
 
 
 def check_mcp() -> list[str]:
-    """The two .mcp.json files are formatted differently on purpose, so compare
-    what they declare rather than their bytes."""
+    """Compare server declarations, allowing only the plugin's install-root path."""
     a = json.loads((ROOT / ".mcp.json").read_text())
     b = json.loads((PLUGIN / ".mcp.json").read_text())
+    oura = b.get("mcpServers", {}).get("oura", {})
+    if oura.get("args") == ["${CLAUDE_PLUGIN_ROOT}/scripts/oura_mcp_launch.py"]:
+        oura["args"] = ["scripts/oura_mcp_launch.py"]
     return [] if a == b else [".mcp.json and plugins/metricbraid/.mcp.json declare different servers"]
 
 

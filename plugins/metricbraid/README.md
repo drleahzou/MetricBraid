@@ -18,7 +18,9 @@ The init command:
 3. asks which devices you actually wear;
 4. walks you through authentication without asking you to paste secrets into
    chat; and
-5. gives you an exact restart and verification prompt.
+5. gives you the exact connection action and verification prompt. Managed Oura
+   OAuth tokens renew during requests; environment and MCP definition changes
+   still need a new client session.
 
 The plugin is self-contained. For the manual authentication steps, see
 [`SETUP.md`](SETUP.md). The Oura OAuth helper is at

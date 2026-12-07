@@ -812,8 +812,11 @@ Alternatively `GARMIN_EMAIL`/`GARMIN_PASSWORD` env vars work
 non-interactively for accounts without MFA. If the garmin server exits at
 startup, authentication is the first thing to check. See `SETUP.md`.
 
-**Oura auth**: requires the `OURA_ACCESS_TOKEN` env var, which must be an
-**OAuth2 access token**.
+**Oura auth**: the bundled launcher uses saved OAuth2 credentials in
+`~/.oura-mcp/`, with locked refresh at launch and before each API request.
+Run `python3 scripts/oura_auth.py configure` and `login` in a terminal; no
+profile export is required. Explicit token environment overrides remain
+supported but static; unset them to use managed renewal. See `SETUP.md`.
 
 - **Personal Access Tokens (PATs) are dead. Oura deprecated them in Dec 2025 —
   newly generated PATs return 401 and DO NOT WORK.** The PAT page still exists
@@ -830,12 +833,12 @@ startup, authentication is the first thing to check. See `SETUP.md`.
   same `Bearer` token against the v2 API, but they **expire in ~24h**, so a
   refresh step is required for unattended use. See `SETUP.md`.
 - **On any Oura 401, debug in this order — never jump to "get a new token":**
-  (a) confirm the env var is actually visible to the MCP server process, not
-  just to your interactive shell; (b) curl the v2 API and print ONLY the HTTP
-  status, never the token; (c) check whether the token is a PAT (dead) or
-  OAuth2 (refreshable); (d) if OAuth2 and expired, refresh it. Remember the
-  MCP server captures its environment at session start — restart the session
-  after any env change.
+  (a) check for a static token override and confirm the launcher is configured;
+  (b) follow the helper's exact `configure` or `login` recovery command;
+  (c) distinguish a PAT (dead for new setups) from OAuth2 (refreshable).
+  Managed renewal and reauthorisation need no full session restart. Reconnect
+  Oura if it failed before first login; restart the client after inherited
+  environment or MCP configuration changes. Never print tokens while debugging.
 
 Never commit credentials or tokens to this repository. `.gitignore` blocks
 `.env*`, token directories, and `.claude/settings.local.json`.
