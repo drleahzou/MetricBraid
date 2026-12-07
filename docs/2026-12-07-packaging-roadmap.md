@@ -1,8 +1,9 @@
 # Packaging and distribution roadmap
 
-**Status: Task 1 merged in PR #30. Task 2 preflight and approved dependency pins
-prepared locally for review; directory eligibility and portal validation remain
-open in section 7. Later tasks remain proposals.**
+**Status: Task 1 merged in PR #30; Task 2 preflight and approved dependency pins
+merged in PR #31. Task 3 local-data entry point prepared locally for review.
+Directory eligibility and portal validation remain open in section 7. Tasks 4
+and later remain proposals.**
 
 MetricBraid works. The problem this document addresses is that the distance
 between "someone hears about it" and "someone gets their first routed answer"

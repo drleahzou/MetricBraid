@@ -2,32 +2,64 @@
 
 **MetricBraid decides which measurement an AI is allowed to believe and records why.**
 
-MetricBraid is an open-source framework for evidence-aware analysis of wearable health and sensor data, running performance assessment, and training planning. It combines source routing, deduplication, confidence grading, and provenance with checks of the history and context needed for a recommendation.
+Two trackers recorded the same six sessions. Here is the difference routing
+makes (illustration, assuming the records and declared sensors support it):
 
-Connect your wearable and sensor data to an AI agent, then ask questions about your sleep, recovery, activity, training, or health trends without first having to reconcile conflicting devices yourself.
+| Without routing | With MetricBraid |
+|---|---|
+| "You completed 12 workouts and burned 5,840 calories." | "You completed **6 distinct sessions**. The event recorder governs GPS and pace; the declared chest strap governs heart rate. Duplicate records are collapsed. Consumer energy expenditure is **unusable for reasoning**, so it supports no calorie conclusion." |
 
-If your ring says you slept 7h 42m, your watch says 7h 05m, both recorded yesterday's run, and a chest strap captured the better heart-rate signal, MetricBraid determines which source should govern each part of the analysis, removes duplicates, grades how trustworthy each measurement is, and preserves why each number was selected.
+## Try a pasted observation — no wearable account required
 
-It sits between your sensor observations and the answer your AI gives you.
+Open this repository in your AI agent. New here? Clone it with
+`git clone https://github.com/drleahzou/MetricBraid.git` and open the
+`MetricBraid` folder, or use the [local-data quick start](docs/2026-08-31-local-data-quick-start.md)
+for the plugin route. No provider login or exporter purchase is needed.
+
+Paste this **fictional, partial food log**, then the question below:
+
+```csv
+Date,Total_Calories,Protein_g,Carbs_g,Fat_g,Source,Notes
+2026-07-13,420,30,48,12,manual,fictional partial log
+```
+
+> Read `devices.yaml` first, then apply `CLAUDE.md` (or the installed
+> MetricBraid skill). Using only this fictional example, what intake is
+> logged, which source governs it, and what does it not establish? Keep
+> provenance and source reliability visible. Do not connect live services,
+> infer wearable hardware, or treat this as my health history.
+
+**Safety and privacy:** This is personal data analysis, not medical advice or
+a diagnostic instrument. Routing does not make consumer data clinical-grade.
+Absent, stale, provisional or device-specific evidence must stay explicit;
+unresolved conflicts stay unresolved. Symptoms, diagnoses and medication
+decisions need a clinician. Before using real exports, check your AI host's
+data handling; local files can still be sent to its model. Do not commit
+personal health data.
+
+MetricBraid is an open-source framework for evidence-aware analysis of wearable
+and sensor data, running assessment, and training planning. It routes sources,
+deduplicates observations, grades confidence, and preserves provenance before
+the AI reasons from them. [Start with your own export or pasted data](docs/2026-08-31-local-data-quick-start.md);
+add live connections later if useful.
 
 ---
 
 # Choose your setup
 
-Choose the application you will use, not the underlying model. Each guide
-shows only the steps for that environment and ends with an exact verification
-prompt.
+Start with local data. Choose your application when you need installation
+instructions or want to add live connections. Each guide ends with an exact
+verification prompt.
 
 | I am using | Best current route | Start here |
 |---|---|---|
+| **Any agent with exports or pasted observations** | Start without live integrations or provider credentials | [Local-data quick start](docs/2026-08-31-local-data-quick-start.md) |
 | **Claude Code** | Install the MetricBraid plugin; no repository clone required | [Claude Code quick start](docs/2026-08-31-claude-code-quick-start.md) |
 | **Codex** | Clone the repository and let its `AGENTS.md` guide Codex | [Codex quick start](docs/2026-08-31-codex-quick-start.md) |
 | **Gemini CLI, Cursor, or another agent** | Clone the portable framework and provide its project instructions | [Other agents quick start](docs/2026-08-31-other-agents-quick-start.md) |
-| **Any agent with exports or pasted observations** | Skip live integrations and provide local files | [Local-data quick start](docs/2026-08-31-local-data-quick-start.md) |
 
-If you already use Claude Code, choose that route: it has the most complete
-packaged setup. If you do not need live wearable connections, the local-data
-route has the fewest authentication steps.
+Claude Code has the most complete packaged setup. All routes can use local
+observations without a Garmin or Oura account.
 
 `SETUP.md` is the shared reference for device configuration, Oura and Garmin
 authentication, security, and troubleshooting. Start with one quick start
@@ -117,14 +149,6 @@ For example:
 MetricBraid operates underneath those questions.
 
 Before the AI analyses the data, the framework determines which observations should be used, which should be merged or withheld, how much confidence should be attached to them, and what provenance needs to follow each number into the answer.
-
-So instead of getting something like:
-
-> "You completed 12 workouts this week and burned 5,840 calories."
-
-from two trackers that both recorded the same six sessions, MetricBraid gives the agent enough structure to produce something closer to:
-
-> "You completed 6 distinct workouts. The watch record governs GPS and pace for these sessions, while the chest strap governs workout heart rate. The overlapping records from your second device were treated as duplicates. I would not use the combined calorie estimate for a conclusion because energy expenditure is low-confidence across these sensors."
 
 The goal is not simply to give an AI access to more health data.
 
@@ -998,10 +1022,10 @@ For other hardware, provide observations through another route.
 
 | Your setup                                      | What you get                                                                                                                      |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Oura and/or Garmin**                          | Bundled integration — see [`SETUP.md`](SETUP.md)                                                                                  |
+| **Exports or pasted observations**              | Start with the [local-data quick start](docs/2026-08-31-local-data-quick-start.md); the same routing, confidence and provenance rules apply |
+| **Oura and/or Garmin live access (optional)**   | Bundled integration — see [`SETUP.md`](SETUP.md)                                                                                  |
 | **Another device with a compatible MCP server** | Add the integration, declare the device in `devices.yaml`, and use the same routing rules                                         |
 | **Direct API access**                           | Supply the records to the agent and apply the same framework                                                                      |
-| **No live integration available**               | Provide an export, CSV, or other structured input; routing, deduplication, confidence, provenance, and analysis rules still apply |
 
 MetricBraid does not require every source to have a live API connection.
 
