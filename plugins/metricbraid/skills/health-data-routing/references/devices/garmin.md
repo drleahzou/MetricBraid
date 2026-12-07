@@ -28,9 +28,10 @@ for an arm-worn sensor.
   "likely better" is not a citation, and no independent current-generation
   quantitative error estimate has been verified here. Susceptibility to motion
   artifact persists across generations; the error magnitude does not transfer.
-- **Event data is not in question.** GPS, pace, distance, duration, power and
-  cadence are what a recording watch is for, and nothing above challenges
-  them. Rule B's event channel stands independently of the HR channel.
+- **Event routing stands independently of HR.** These studies do not validate
+  GPS, pace, distance, duration, power, cadence or derived estimates. Check
+  applicability to each intended use; recorder ownership alone supplies no
+  accuracy grade. VO2max, load and race predictions need separate evidence.
 
 ## Newer independent tester evidence — Cirqa
 

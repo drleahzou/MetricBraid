@@ -3,6 +3,39 @@
 Every accepted change to the routing model lands here — including quarterly
 reviews that conclude "no change".
 
+## 2026-12-07 — Proportional assessments and running workflow
+
+Added a bounded assessment checklist and on-demand running guidance: relevant
+capability discovery, coverage and detail retrieval, personal baseline and
+missing context, separate workload/continuity and performance-estimate types,
+plan validation and explicitly requested publication preflight. Both core
+entry points link to the guidance; plugin references/templates are generated.
+
+Corrected Rule B's blanket event-confidence wording. Channel ownership never
+validated derived VO2max, load or race predictions. Grade the intended use
+against applicable evidence; `unvalidated` does not establish inaccuracy.
+No source hierarchy, schema field, confidence axis, device default or provider
+integration changed. Existing routing fixture expectations are unchanged;
+three cases now explicitly supply fictional validation for their existing
+high-confidence event expectations.
+
+[Running evidence notes](2026-12-07-running-guidance.md) distinguish training
+research, sensor/estimate validation, official race facts and provider docs.
+The taper review's methods/results/limits and an example provider manual were
+read; IOC full text and the listed INTERLIVE correction were inaccessible.
+No new device grade or quantitative prediction rule is accepted from them.
+INTERLIVE also declares technology-company participation/funding; it is a
+research starting point with these limits, not new independent validation.
+
+Ten synthetic assessment cases and a bounded adapter distinguish supplied
+observations from model-selected mock retrieval. Offline grader, arithmetic,
+discovery-transport and link checks pass. Actual model attempts failed because
+the CLI OAuth session expired and could not refresh; no model answers or cost
+were reported. Reproduction and native tool-use limitations are documented in
+the [fixture guide](../fixtures/README.md#assessment-regressions-three-different-verification-levels).
+No personal health data or live publication was used; broader coaching,
+persistent profiles and provider adapters remain separate work.
+
 ## 2026-10-04 — v0.2.3: scoped HR evidence claims
 
 [PR #17](https://github.com/drleahzou/MetricBraid/pull/17) records the focused

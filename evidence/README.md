@@ -84,7 +84,7 @@ The reasoning connecting evidence to routing decisions:
 | Rule | Covers | Routing basis | Measurement confidence | Dossier |
 |---|---|---|---|---|
 | **A** | Passive 24/7 signals — sleep, HRV, resting HR, temperature, stress | 🟡 `provisional` — two named gaps | Duration `high` · staging `low` · HRV trends `moderate` with applicable validation, `unvalidated` without it · temperature and stress `unvalidated` | [rule-a-passive.md](rule-a-passive.md) |
-| **B** `event` | GPS, pace, distance, power, cadence, load | 🟢 `structural` — usually the only record carrying them | `high` | [rule-b-recorded-workouts.md](rule-b-recorded-workouts.md) |
+| **B** `event` | GPS, pace, distance, power, cadence, load | 🟢 `structural` — usually the only record carrying them | Per metric/use; derived estimates require their own validation | [rule-b-recorded-workouts.md](rule-b-recorded-workouts.md) |
 | **B** `heart_rate` | In-workout HR | 🟢 `evidence_backed` — cited placement hierarchy | Set by sensor class and intensity: `high` → `unusable` | [rule-b-recorded-workouts.md](rule-b-recorded-workouts.md) |
 | **C** | Incidental auto-detected activity | 🟢 `structural` — sole detector, logically forced | Steps `moderate` (≈9% low) · energy `unusable` | [rule-c-incidental.md](rule-c-incidental.md) |
 | **D** | Self-reported intake | ⚪ Outside the capability model — declared, not sensed | Graded by capture method, not by a dossier | *(see `CLAUDE.md`)* |
@@ -96,6 +96,10 @@ library/manual > photo estimate), not a research dossier.
 ---
 
 ## Every paper cited
+
+Training research, estimate-validation candidates and provider documentation
+for running have a separate [claim-appropriate guide](2026-12-07-running-guidance.md).
+They do not change sensor routing or establish new accepted device grades.
 
 Ten baseline studies. All independent of the manufacturers except where noted
 in the dossier. Newer independent tester evidence and a reviewed

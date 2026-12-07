@@ -16,6 +16,7 @@
         "tiebreaks": { "recorded_workout": "garmin", "passive_247": "oura" }
       },
       "given": [
+        "Fictional test validation supports high confidence for the recorded distance in this case's conditions and intended use; this is not real device evidence.",
         "garmin: recorded `running` 07:02–07:48, 8412 m, avg HR 152, chest strap declared worn for running",
         "oura: auto-detected `running` bout 07:14–07:46, 6900 m estimated, 61 kcal"
       ],
@@ -68,6 +69,7 @@
         "tiebreaks": { "recorded_workout": "watch" }
       },
       "given": [
+        "Fictional test validation supports high confidence for session-average power in this case's conditions and intended use; this is not real device evidence.",
         "watch: recorded `cycling` 18:00–19:05 with GPS, power and cadence. Its own HR came from the wrist sensor — no strap was paired to it.",
         "ring: recorded the same session 18:01–19:04 in its app with a chest strap paired. No GPS, no power."
       ],
@@ -417,6 +419,7 @@
         "tiebreaks": {}
       },
       "given": [
+        "Fictional test validation supports high confidence for both recorded distances in this case's conditions and intended use; this is not real device evidence.",
         "watch: recorded `walking` 14:00–14:20, 1.6 km",
         "watch: recorded `running` 14:15–15:00, 7.9 km",
         "Windows overlap by 5 min, inside the ±12 min buffer."

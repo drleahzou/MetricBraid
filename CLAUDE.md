@@ -149,8 +149,12 @@ load, VO2max, and any new workout-analysis metric.
   tiebreaks.recorded_workout` resolves it, and the basis becomes
   `user_preference` — say a preference decided it. If that tiebreak is unset,
   the observation is `unresolved`: report both with provenance.
-- Measurement confidence: `high`. Nothing in the evidence challenges event
-  data from a device built to record it.
+- Measurement confidence is per metric and intended use, not per channel.
+  Recorded distance, time and pace require checks of recording conditions,
+  time basis and applicable validation. Derived VO2max, training load and race
+  predictions do **not** inherit the accuracy of recorded event data: grade
+  their intended inference against applicable evidence; absent that evidence,
+  use `unvalidated`, which does not establish that an estimate is inaccurate.
 
 **`heart_rate` channel** — **the best HR sensor class present in that window
 governs, regardless of which device or app recorded the session.** Any
@@ -649,20 +653,37 @@ cannot be queried. This changes the failure mode, so handle it explicitly:
 
 ## USE EVERYTHING AVAILABLE — DON'T PRE-FILTER
 
-- Before analysis, enumerate the full list of tools and resources currently
-  exposed by every configured MCP server — not just the metrics named in this
-  file. Pull from any that are relevant to the question, including newer or
-  less obvious ones (SpO2, cardiovascular age, respiration rate, resilience,
-  tags, cycle tracking, workouts — whatever currently exists).
+- Discover relevant capabilities across the configured integrations; do not
+  limit discovery to the metric named by the user or the first responding
+  source. Keep tool inventories and raw payloads out of the answer. Retrieve
+  only what could change the decision, with detail when summaries cannot answer
+  it; a factual lookup does not require a holistic assessment.
 - Treat this file as a set of ROUTING RULES for when sources conflict or
   overlap, not a whitelist of what you're allowed to look at. If a data type
   isn't mentioned here but is available and relevant, use it — and if it
   doesn't fit a rule, follow "When a record fits no rule".
 
+## PROPORTIONAL ASSESSMENT WORKFLOW
+
+Classify the request: **lookup**, **interpretation**, **forecast**, **plan**,
+or explicitly authorised **publication**. Lookups need only relevant retrieval,
+routing and disclosure. For interpretation and beyond, identify the decision,
+plan compact retrieval, track coverage and omissions, establish the personal
+baseline and missing context, then validate the answer before presenting it.
+Keep observations, assumptions, calculations, judgment and uncertainty distinct.
+
+Use the lightweight [assessment checklist](spec/2026-12-07-holistic-assessment.md)
+for those steps, and load the [running workflow](spec/2026-12-07-running-assessment.md)
+only for running performance or training planning. They supplement the routed
+observation contract; neither adds fields or confidence axes. Keep confirmed
+facts, constraints and decisions in conversation only; no persistent health
+profile by default. Symptoms and user limitations constrain recommendations
+even when a proprietary readiness score looks favourable.
+
 ## ANALYSIS PHILOSOPHY
 
-- The goal is understanding the INTERPLAY between systems, not just reporting
-  numbers. When asked about any single metric, proactively note relevant
+- For interpretive requests, the goal is understanding the INTERPLAY between
+  systems. Proactively note relevant
   cross-domain connections if they exist in the data — how a hard recorded
   session affected next-day passive HRV/readiness, how sleep debt correlates
   with training-load tolerance, how incidental movement affects recovery on
