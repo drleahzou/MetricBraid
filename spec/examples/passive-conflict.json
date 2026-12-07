@@ -12,7 +12,7 @@
     "selected_source": {
       "device": "oura",
       "capability_class": "passive_247",
-      "sensor_class": "ring_ppg",
+      "sensor_class": "not_applicable",
       "record_id": "oura:sleep:2026-08-28"
     },
     "routing": {
@@ -36,7 +36,7 @@
       {
         "device": "garmin",
         "capability_class": "passive_247",
-        "sensor_class": "wrist_optical",
+        "sensor_class": "not_applicable",
         "value": 447,
         "unit": "min",
         "note": "Not averaged. Kept so the 26 min spread stays visible."

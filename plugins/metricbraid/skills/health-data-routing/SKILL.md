@@ -322,6 +322,10 @@ classified, report it unrouted and **do not fold it into any total or trend.**
    the whole record — **merge by channel**: `event` to the recorder that
    captured it, `heart_rate` to whichever carries an `external_hr_monitor`.
    Record the merge on both and say which channel came from where.
+   Retain reciprocal event provenance even if the other recorded session
+   supplied only another channel. A power observation can name an HR-only
+   recording in `merged_from`, with a note that it supplied no power. This
+   does not create or transfer a missing measurement.
 6. **Overlap is necessary but not sufficient.** Two genuinely separate bouts
    can fall inside the buffer — a warm-up walk and the run after it. Before
    collapsing, check that activity type and duration are consistent with one
@@ -331,7 +335,8 @@ classified, report it unrouted and **do not fold it into any total or trend.**
 8. Only count an auto-detected session as genuine incidental activity if it
    has **no** corresponding recorded activity in that window.
 
-Preserve the absorbed record on each metric for which it supplied a competing
+Preserve an auto-detected record absorbed into a recorded session on each
+metric for which it supplied a competing
 claim. A duplicate with no HR can still merge on the event channel; do not
 invent an HR merge. Collapsing duplicates within one source still counts as
 a collapse, even with no cross-source comparison.
@@ -375,6 +380,10 @@ The recorder and the sensor are separate fields on purpose — a strap paired to
 a ring's app is that device's record with `sensor_class: ecg_chest_strap`.
 `sensor_class` describes this metric: distance, steps and active minutes use
 `not_applicable`, even if the device also has a wrist or ring HR sensor.
+The field identifies HR sensing for HR/HRV, not a sleep algorithm's inputs.
+Sleep duration and stage minutes use `not_applicable` for selected and
+competing sources; do not infer their sensor provenance from the registry's
+`hr_sensor`. Nightly HR/HRV retain their declared sensor class.
 
 **Always surface:** every `must_disclose` entry; a basis of `provisional`,
 `user_preference` or `unresolved`; a confidence of `low`, `unvalidated` or

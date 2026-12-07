@@ -85,7 +85,7 @@
     },
     "merged_from": {
       "type": "array",
-      "description": "Competing records for the same real-world event that were folded in rather than dropped silently. Deduplication writes here.",
+      "description": "Records folded into the same real-world event. Recorded/recorded merges retain reciprocal event provenance with superseded_by_channel even if the other record supplied only another channel; note the absent measurement without inventing it. An auto-detection absorbed into a recorded session appears only on metrics for which it supplied a competing claim.",
       "items": {
         "type": "object",
         "required": ["device", "disposition"],
@@ -133,7 +133,7 @@
     },
     "sensor_class": {
       "enum": ["ecg_chest_strap", "optical_armband", "wrist_optical", "ring_ppg", "other_ble", "unspecified", "not_applicable"],
-      "description": "unspecified = the sensor is undeclared for this activity type, which is treated as unmonitored for confidence. not_applicable = this metric has no HR sensor behind it: use for distance, steps and active minutes even if the device also declares an HR sensor."
+      "description": "HR sensing for HR/HRV, not all inputs to a derived algorithm. unspecified = the HR sensor is undeclared for this activity type, treated as unmonitored for confidence. not_applicable = this field does not apply to the metric: use for distance, steps, active minutes, sleep duration and stage minutes, including competing sources. Do not infer sleep algorithm inputs from the device's declared hr_sensor; nightly HR/HRV retain their declared sensor class."
     },
     "rule": {
       "enum": ["A", "B", "C", "D"],

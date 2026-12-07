@@ -332,3 +332,35 @@ temporary Codex adapter and full reports remain in ignored local evaluation
 storage; shipping a maintained Codex runner is separate work. Existing Claude
 commands and the mock-host procedure above remain the repository's reproducible
 public evaluation paths.
+
+### 2026-12-07 provenance follow-up
+
+The five preceding mismatches were investigated against the contract rather
+than resolved by accepting multiple answers in the grader.
+
+- Recorded/recorded merges retain reciprocal event provenance with
+  `superseded_by_channel`, including an HR-only recording on a power
+  observation. The note must state it supplied no power. This does not invent
+  a measurement. The existing merge expectation is unchanged. Auto-detected
+  records absorbed into recorded sessions remain metric-specific; no HR means
+  no HR merge.
+- `sensor_class` identifies HR sensing for HR/HRV, not all inputs to a sleep
+  algorithm. Sleep duration/stage minutes use `not_applicable`, including
+  competing sources. The two sleep fixture labels and the sleep example were
+  corrected accordingly. HR/HRV sensor classes, governing sources and confidence
+  expectations are unchanged. Schema changes are descriptions only.
+
+With those explicit semantics, a fresh Codex run passed **24/24 routing cases**
+across both entry points, with exact grading and no post-hoc regrade. Four
+quick-lookup/mixed-workload evaluations also passed. New unit regressions pin
+reciprocal recorded provenance, no invented auto-detected HR merge, and sleep
+versus HRV sensor metadata. All **22 unit tests**, fixture checks, grader
+self-tests and plugin sync passed.
+
+This supersedes the earlier unresolved-mismatch status for the evaluated
+cases. The former reports remain historical results. The local Codex adapter
+used fresh response schemas and the same isolated tool-disabled method; no
+native tool activity was recorded in the 28 model calls. This remains a
+single-sample synthetic evaluation, not proof of real provider behaviour,
+calendar publication, watch sync or model repeatability. No new measurement
+accuracy evidence or source-ordering rule was introduced.

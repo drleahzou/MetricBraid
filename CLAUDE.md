@@ -401,6 +401,10 @@ is absent, or present it as more certain because nothing contradicted it.
   whichever carries an `external_hr_monitor`. Record `merged_from` on both
   observations with disposition `superseded_by_channel`, and say explicitly
   which channel came from which device.
+  This is reciprocal event provenance: retain the other recorded session even
+  if it supplied only the other channel. A power observation can therefore
+  name an HR-only recording in `merged_from`; its note must say no power was
+  supplied. No missing measurement is created or transferred by that link.
 - **Case 3 — duplicates within ONE source**: a single provider can emit
   near-identical records for one event (observed in the reference
   configuration: one provider returned the same walking bout three times in a
@@ -418,7 +422,8 @@ is absent, or present it as more certain because nothing contradicted it.
   harder to notice.
 - Only count an auto-detected session as genuine incidental activity if it has
   no corresponding recorded activity in that time window.
-- An absorbed record appears in the provenance of each metric it actually
+- An auto-detected record absorbed into a recorded session appears in the
+  provenance of each metric it actually
   contributed a competing claim for. Do not invent an HR merge for a duplicate
   that supplied no HR; it may still be absorbed on the event channel.
 - When calculating daily totals (calories, active time, steps), be explicit
@@ -481,6 +486,10 @@ to a ring's app is `device:` the ring's record, `sensor_class:
 ecg_chest_strap`. Collapsing them is how brand creeps back into routing.
 `sensor_class` belongs to the metric: use `not_applicable` for distance, steps
 and active minutes, rather than copying the device's HR sensor onto them.
+The field identifies HR sensing for HR/HRV, not a sleep algorithm's inputs.
+Sleep duration and stage minutes use `not_applicable`, on both selected and
+competing sources. Do not infer their sensor provenance from `hr_sensor` in
+the device registry. Nightly HR/HRV still carry their declared sensor class.
 
 A worked example — one recorded run with an overlapping auto-detection and a
 declared chest strap produces two observations:

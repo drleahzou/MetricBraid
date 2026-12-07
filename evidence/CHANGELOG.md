@@ -3,6 +3,31 @@
 Every accepted change to the routing model lands here — including quarterly
 reviews that conclude "no change".
 
+## 2026-12-07 — Resolve provenance evaluation ambiguities
+
+Clarified reciprocal event provenance for recorded/recorded channel merges:
+retain the other recording with `superseded_by_channel` even when it supplied
+only another channel, with an explicit note that no missing measurement was
+supplied. Metric-specific absorption remains the rule for auto-detections
+absorbed into a recorded session, so an auto-detection without HR gains no HR
+merge. The power-channel merge fixture expectation is unchanged.
+
+Clarified `sensor_class` as HR sensing for HR/HRV, rather than the input list
+of a derived sleep algorithm. Sleep duration and stage minutes use
+`not_applicable` for selected and competing sources; nightly HR/HRV retain
+their declared sensor class. Corrected the two sleep fixture metadata labels
+and the sleep example to match. Source selection, confidence grades, values,
+schema fields/types/enums/required properties and device settings are unchanged.
+Schema edits affect descriptions only; no stored data migration is required.
+
+Aligned canonical instructions, the routed-observation guide and shipped skill;
+regenerated plugin mirrors. All 24 structured Codex routing evaluations pass
+(12 cases against each entry point), plus four quick-lookup/mixed-workload
+checks. The five mismatches from the preceding evaluation are resolved in
+this run. Twenty-two local unit tests, fixture consistency, grader self-tests
+and plugin sync pass. Evaluations used synthetic data and disabled native
+tools; actual provider APIs, publication and watch delivery remain unverified.
+
 ## 2026-12-07 — Codex behaviour validation follow-up
 
 Synthetic Codex evaluation of both entry points exposed two assessment issues:
