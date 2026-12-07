@@ -14,10 +14,12 @@ already opened this repository, go straight to the example. Otherwise:
   `git clone https://github.com/drleahzou/MetricBraid.git` and open the
   `MetricBraid` folder in your agent. `CLAUDE.md` is the canonical operating
   specification despite its name.
-- **Claude Code plugin:** follow the install and activation steps in the
-  [Claude Code quick start](2026-08-31-claude-code-quick-start.md), then run
-  `/metricbraid:metricbraid-init` and select **pasted or local exports only**.
-  Do not configure live providers for this route.
+- **Claude Code plugin:** follow steps 1–2 in the
+  [Claude Code quick start](2026-08-31-claude-code-quick-start.md#1-install).
+  When `/metricbraid:metricbraid-init` asks which sources to use, select
+  **pasted or local exports only**. For this fictional intake example, tell
+  init that no wearable hardware is being used. Do not configure live
+  providers for this route.
 
 Paste this **fictional, partial food log**, followed by the question:
 

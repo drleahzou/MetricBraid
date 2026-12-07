@@ -2,12 +2,13 @@
 
 **MetricBraid decides which measurement an AI is allowed to believe and records why.**
 
-Two trackers recorded the same six sessions. Here is the difference routing
-makes (illustration, assuming the records and declared sensors support it):
+Two trackers recorded the same six sessions. In this illustration, only one
+record per session carries GPS and pace, and the user has declared that a
+chest strap was worn for those sessions:
 
 | Without routing | With MetricBraid |
 |---|---|
-| "You completed 12 workouts and burned 5,840 calories." | "You completed **6 distinct sessions**. The event recorder governs GPS and pace; the declared chest strap governs heart rate. Duplicate records are collapsed. Consumer energy expenditure is **unusable for reasoning**, so it supports no calorie conclusion." |
+| "You completed 12 workouts and burned 5,840 calories." | "You completed **6 distinct sessions**. The GPS/pace recorder governs those channels; the chest strap worn for these sessions governs heart rate. Duplicate records are collapsed. Consumer energy expenditure is **unusable for reasoning**, so it supports no calorie conclusion." |
 
 ## Try a pasted observation — no wearable account required
 
