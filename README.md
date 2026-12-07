@@ -2,7 +2,7 @@
 
 **MetricBraid decides which measurement an AI is allowed to believe and records why.**
 
-MetricBraid is an open-source framework for AI analysis of overlapping wearable health and sensor data, with source routing, deduplication, confidence grading, and provenance.
+MetricBraid is an open-source framework for evidence-aware analysis of wearable health and sensor data, running performance assessment, and training planning. It combines source routing, deduplication, confidence grading, and provenance with checks of the history and context needed for a recommendation.
 
 Connect your wearable and sensor data to an AI agent, then ask questions about your sleep, recovery, activity, training, or health trends without first having to reconcile conflicting devices yourself.
 
@@ -105,6 +105,8 @@ For example:
 * **"Was that walk recorded twice across my devices?"**
 * **"Show me the trend in my HRV, but tell me which measurements are actually comparable."**
 * **"What changed in the week before my race?"**
+* **"Assess my running performance using completed training, race results, recovery and any existing coaching plan."**
+* **"Build a running plan around my current baseline, race course, available days and travel."**
 * **"How has my training load changed over the last eight weeks?"**
 * **"Which recent conclusions depend on low-confidence measurements?"**
 * **"Show me my sleep trend, but don't overinterpret sleep stages."**
@@ -127,6 +129,32 @@ from two trackers that both recorded the same six sessions, MetricBraid gives th
 The goal is not simply to give an AI access to more health data.
 
 It is to make the AI **reason about overlapping sensor data before reasoning from it**.
+
+## From a quick readout to a running plan
+
+A factual lookup stays brief. For interpretation, forecasts or plans, the agent
+checks relevant capabilities across configured sources, retrieves enough
+history and detail, records coverage and gaps, and establishes personal context
+before recommending action. It asks only for material information that remains
+missing after checking available sources.
+
+Running is the first domain workflow. It normally reviews approximately 8–12
+weeks of completed training, with more recent detail where needed. It keeps
+total running workload separate from continuous-running evidence, finds races
+through notes and splits as well as labels, checks scheduled workouts and
+external plans, and distinguishes achieved performance from vendor predictions
+and future targets.
+
+Detailed plans include individual sessions and checks of dates, units, session
+distances and weekly totals. Calendar publication requires explicit
+authorisation, conflict checks and suitable host/provider capabilities. Creating
+a plan does not publish it or prove delivery to a watch.
+
+See the [assessment checklist](spec/2026-12-07-holistic-assessment.md),
+[running workflow](spec/2026-12-07-running-assessment.md), and
+[claim-appropriate evidence guidance](evidence/2026-12-07-running-guidance.md).
+Current research and official race verification depend on the host agent's
+browsing capabilities; unverified information and missing data remain visible.
 
 ---
 
@@ -168,6 +196,12 @@ Conceptually:
 Platform-specific packaging may differ.
 
 The reasoning model should not.
+
+The plugin's source version is recorded in its
+[manifest](plugins/metricbraid/.claude-plugin/plugin.json). Published tags and
+release notes are listed on [GitHub Releases](https://github.com/drleahzou/MetricBraid/releases).
+A manifest version update and a tagged GitHub release are separate publishing
+steps.
 
 ---
 
@@ -679,13 +713,15 @@ it keeps setup and analysis scoped to the canonical rules in `CLAUDE.md`,
 
 ## [`spec/`](spec/)
 
-The routed-observation contract.
+The routed-observation contract and on-demand assessment workflows.
 
 Includes:
 
 * the canonical routed-observation definition;
 * JSON Schema;
-* worked examples.
+* worked examples;
+* the [proportional assessment checklist](spec/2026-12-07-holistic-assessment.md);
+* the [running assessment and planning workflow](spec/2026-12-07-running-assessment.md).
 
 ---
 
@@ -721,7 +757,8 @@ It **never edits a routing rule automatically**.
 
 ## [`fixtures/`](fixtures/)
 
-Adversarial routing cases with expected outcomes.
+Adversarial routing and assessment cases with expected outcomes, including
+staged discovery of missing information through mock retrieval.
 
 These exist so that the behaviour that matters survives changes to:
 
@@ -733,6 +770,12 @@ These exist so that the behaviour that matters survives changes to:
 Fixture structure is checked by:
 
 [`fixtures/check_fixtures.py`](fixtures/check_fixtures.py)
+
+The [fixture guide](fixtures/README.md) separates offline consistency, grader
+and arithmetic checks from agent behaviour with supplied observations and
+model-selected mock retrieval. Mocked retrieval does not validate live provider
+APIs. Paid model evaluations require an authenticated host and are not part of
+the structural CI checks.
 
 ---
 

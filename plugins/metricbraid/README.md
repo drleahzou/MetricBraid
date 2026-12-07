@@ -1,5 +1,11 @@
 # MetricBraid for Claude Code
 
+MetricBraid adds evidence-aware wearable data analysis, running performance
+assessment and training planning to your agent. It routes overlapping sensor
+records, preserves provenance, checks relevant history and personal context,
+and validates recommendations and plan arithmetic before presenting them.
+Quick factual lookups stay brief.
+
 After installing this plugin, run `/reload-plugins`, then run
 `/metricbraid:metricbraid-init` inside the project where you want to use
 MetricBraid.
@@ -22,3 +28,16 @@ MetricBraid does not upload health data or pull any health records during
 setup. It adds rules for deciding which source governs each measurement,
 preserving provenance, and reporting unresolved conflicts rather than silently
 averaging sensors.
+
+For running assessments, the skill includes guidance for completed training,
+continuous-running evidence, race results, existing plans, recovery and travel.
+Missing observations and uncertainty stay explicit. Calendar publication needs
+explicit authorisation and compatible host/provider tools; a generated plan
+does not confirm watch delivery. Current research and official race checks
+depend on the host agent's browsing capabilities.
+
+See the [plugin manifest](.claude-plugin/plugin.json) for the source version and
+[GitHub Releases](https://github.com/drleahzou/MetricBraid/releases) for published
+tags and release notes. Refresh the marketplace cache before updating an
+existing install, following the
+[update guide](https://github.com/drleahzou/MetricBraid/blob/main/docs/2026-08-31-claude-code-quick-start.md#updating-an-existing-install).
