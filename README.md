@@ -56,6 +56,7 @@ verification prompt.
 |---|---|---|
 | **Any agent with exports or pasted observations** | Start without live integrations or provider credentials | [Local-data quick start](docs/2026-08-31-local-data-quick-start.md) |
 | **Claude Code** | Install the MetricBraid plugin; no repository clone required | [Claude Code quick start](docs/2026-08-31-claude-code-quick-start.md) |
+| **Claude Desktop on macOS** | Build and install the local MCPB; start with pasted data, enable providers later | [Desktop quick start](docs/2026-12-07-claude-desktop-quick-start.md) |
 | **Codex** | Clone the repository and let its `AGENTS.md` guide Codex | [Codex quick start](docs/2026-08-31-codex-quick-start.md) |
 | **Gemini CLI, Cursor, or another agent** | Clone the portable framework and provide its project instructions | [Other agents quick start](docs/2026-08-31-other-agents-quick-start.md) |
 

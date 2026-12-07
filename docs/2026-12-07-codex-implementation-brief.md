@@ -273,17 +273,28 @@ boundary has been diluted.
 
 ---
 
-## After Phase 1 — do not start without approval
-
-Listed so you know where the work is heading, and so you do not start it.
+## Task 4 — Desktop bundle (roadmap 2a)
 
 **Task 4 (roadmap 2a) — `.mcpb` desktop bundle.** Double-click install for
 Claude Desktop. Secrets go in `user_config` as `${user_config.KEY}` with
-`"sensitive": true`. **Constraint: MCPB bundles are local stdio servers and do
-not support OAuth**, so Oura still needs the local helper — which is why this
-sequences after Task 1. Privately distributed bundles do not auto-update.
-Verification queue item 7 is open: confirm the no-OAuth constraint against the
-MCPB specification before building.
+`"sensitive": true`. MCPB provides local stdio packaging and sensitive settings,
+not a host-managed Oura OAuth flow. The earlier blanket claim that a local
+bundle cannot use OAuth was too broad; preserve the existing local helper.
+Privately distributed bundles require manual updates.
+
+**Architecture approved 2026-12-07:** one combined bundle with a local gateway
+serving unchanged framework/evidence and relaying optional Oura/Garmin tools.
+Keep authentication and dependency pins unchanged. Providers default off;
+read only a user-selected registry, never detect hardware or modify it. Reuse
+the existing pinned MCP SDK. Build from an explicit source list, excluding
+personal configuration, exports, credentials and caches.
+
+**Done when:** the local archive validates against the MCPB schema, includes
+the canonical framework, preserves the provider pins/helpers, and passes
+offline gateway/packaging tests plus the shared checks. Document native-host
+and real-account verification limitations. Keep local and stop for review.
+
+## After Task 4 — do not start without approval
 
 **Task 5 (roadmap 2b) — device detection drafts `devices.yaml`.** Garmin
 exposes `get_devices`, Oura exposes `get_ring_info`. Detection **drafts**, the
