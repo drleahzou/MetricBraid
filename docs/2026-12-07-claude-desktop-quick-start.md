@@ -43,7 +43,8 @@ Ask:
 
 The four `metricbraid_` tools should be available even when a selected
 provider cannot launch. Provider startup can continue in the background; the
-gateway announces tool-list changes when discovery completes. A transport
+gateway announces tool-list changes when discovery completes. A provider that
+exits becomes unavailable without waiting for a failed tool call. A transport
 reported as ready does not prove the provider account can return records.
 
 For a first question, paste the **fictional partial food log** from the
@@ -150,8 +151,9 @@ python3 scripts/build_desktop.py --check
 ```
 
 The gateway uses the pinned SDK's request-ID allocation to forward
-cancellation; this compatibility boundary has a real-transport regression
-test and must be rechecked before any future SDK change. MCPB CLI installation
+cancellation and receive-loop completion to observe transport closure. These
+compatibility boundaries have real-transport regression tests and must be
+rechecked before any future SDK change. MCPB CLI installation
 is not required to build; the ZIP format and official JSON schema can be
 checked independently. Native Desktop installation, settings UI/keychain
 behavior and real-account API access still require manual verification.

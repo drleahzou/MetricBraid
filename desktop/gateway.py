@@ -42,6 +42,19 @@ def proxy_name(provider, name):
 
 
 class ProviderSession(ClientSession):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.closed = asyncio.Event()
+
+    async def _receive_loop(self):
+        # SDK 1.30.0 ends its receive loop on EOF without notifying the owner
+        # of the session context. Surface that lifecycle event without polling
+        # the provider or fetching any data.
+        try:
+            await super()._receive_loop()
+        finally:
+            self.closed.set()
+
     async def send_request(self, *args, **kwargs):
         # SDK 1.30.0 allocates this ID before its first await, but does not
         # forward caller cancellation. Keep this small compatibility boundary
@@ -98,7 +111,17 @@ class Provider:
                         self.session, self.catalog, self.state = session, catalog, "ready"
                         self.ready.set()
                         await self.changed()
-                        await self.stop_event.wait()
+                        closed = asyncio.create_task(session.closed.wait())
+                        stopped = asyncio.create_task(self.stop_event.wait())
+                        try:
+                            await asyncio.wait((closed, stopped), return_when=asyncio.FIRST_COMPLETED)
+                            # Report closure before SDK/process cleanup, which
+                            # may need time to terminate an unresponsive child.
+                            self.session, self.state = None, "unavailable"
+                        finally:
+                            closed.cancel()
+                            stopped.cancel()
+                            await asyncio.gather(closed, stopped, return_exceptions=True)
         except Exception:
             self.state = "unavailable"
         finally:

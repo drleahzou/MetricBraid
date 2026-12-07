@@ -32,7 +32,7 @@ builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
 
-async def mock_provider():
+async def mock_provider(disconnect=False):
     server = Server("offline-provider")
     counts = {"calls": 0, "cancelled": 0, "started": 0}
     # Generated in memory by the parent. Must not appear in gateway diagnostics
@@ -40,9 +40,15 @@ async def mock_provider():
     private = os.environ.get("TEST_PRIVATE", "")
     print(private, file=sys.stderr)
 
+    async def leave_after_discovery():
+        await asyncio.sleep(0.1)
+        os._exit(0)
+
     @server.list_tools()
     async def tools(request: types.ListToolsRequest):
         names = ["echo"] if not request.params or not request.params.cursor else ["slow", "stats", "error"]
+        if disconnect and names != ["echo"]:
+            asyncio.create_task(leave_after_discovery())
         return types.ListToolsResult(
             tools=[types.Tool(name=name, description="Offline transport test",
                               inputSchema={"type": "object", "properties": {"value": {"type": "integer"}}, "additionalProperties": False},
@@ -240,6 +246,25 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(instance.providers["oura"].state, "ready")
         self.assertFalse((await instance.call("oura__echo", {"value": 2})).isError)
 
+    async def test_idle_provider_exit_is_reported_and_can_reconnect(self):
+        parameters = self.parameters()
+        parameters.args[-1] = "--provider-exit"
+        instance = await self.connected({"oura": parameters})
+        provider = instance.providers["oura"]
+        for _ in range(200):
+            if provider.state == "unavailable":
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual(provider.state, "unavailable")
+        status = await instance.call("metricbraid_status", {})
+        self.assertEqual(json.loads(status.content[0].text)["providers"]["oura"], "unavailable")
+        self.assertFalse((await instance.call("metricbraid_context", {})).isError)
+        self.assertIsNone(instance.providers["garmin"].task)
+        provider.parameters = self.parameters()
+        await provider.reconnect()
+        self.assertEqual(provider.state, "ready")
+        self.assertFalse((await instance.call("oura__echo", {"value": 1})).isError)
+
     async def test_sdk_timeout_cancels_upstream_without_retry(self):
         instance = await self.connected({"oura": self.parameters()})
         provider = instance.providers["oura"]
@@ -378,7 +403,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--provider"]:
-        asyncio.run(mock_provider())
+    if sys.argv[1:] in (["--provider"], ["--provider-exit"]):
+        asyncio.run(mock_provider(disconnect=sys.argv[1] == "--provider-exit"))
     else:
         unittest.main()
