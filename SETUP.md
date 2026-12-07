@@ -127,10 +127,10 @@ exports and unset them in the environment that starts your MCP client. A new
 client session is needed to change inherited environment values. Never delete
 a working old PAT just to migrate.
 
-**Compatibility:** runtime renewal uses Node's built-in `fetch`, as used by
-the inspected published `oura-ring-mcp` 0.1.4 client. If upstream changes its
-HTTP implementation, this integration needs revalidation. There is one short
-Python helper process per API request; an unexpired token needs no network
+**Compatibility:** the launcher pins `oura-ring-mcp@0.1.4`. Runtime renewal
+uses that client's built-in `fetch`; any package upgrade needs revalidation
+before changing the pin. There is one short Python helper process per API
+request; an unexpired token needs no network
 call. No extra package is installed by these helpers.
 
 > **Note on refresh tokens:** Oura refresh tokens are **single-use** — they
@@ -157,11 +157,16 @@ months, refreshed automatically).
 **Option A — interactive auth (recommended; required if you have MFA):**
 
 ```bash
-uvx --python 3.12 --from git+https://github.com/Taxuspt/garmin_mcp garmin-mcp-auth
+uvx --python 3.12 --with mcp==1.30.0 --from git+https://github.com/Taxuspt/garmin_mcp@a2ca5fcac34524b83814fe2fcf3d479f8a75983f garmin-mcp-auth
 ```
 
 Enter your Garmin email, password, and MFA code when prompted. Tokens are
 saved to `~/.garminconnect/`. You never need to store your password.
+
+The authentication command and bundled server use the same approved Garmin
+revision and MCP dependency pin. These pins freeze the selected server source;
+transitive dependencies still resolve during installation. Upgrades require
+an explicit pin update and compatibility check.
 
 **Option B — environment variables (only works without MFA):**
 
@@ -173,8 +178,8 @@ sessions, so `~/.garminconnect/` doesn't persist there. For remote use,
 either use Option B env vars (no-MFA accounts), or run Option A locally and
 use Garmin from local sessions.
 
-**Token expiry:** after ~6 months, re-run
-`garmin-mcp-auth --force-reauth`.
+**Token expiry:** after ~6 months, re-run the pinned command from Option A
+with `--force-reauth` appended.
 
 ---
 

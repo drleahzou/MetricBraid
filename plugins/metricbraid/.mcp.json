@@ -4,8 +4,8 @@
       "command": "uvx",
       "args": [
         "--python", "3.12",
-        "--with", "mcp<2",
-        "--from", "git+https://github.com/Taxuspt/garmin_mcp",
+        "--with", "mcp==1.30.0",
+        "--from", "git+https://github.com/Taxuspt/garmin_mcp@a2ca5fcac34524b83814fe2fcf3d479f8a75983f",
         "garmin-mcp"
       ]
     },

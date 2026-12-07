@@ -233,7 +233,7 @@ class OuraTests(unittest.TestCase):
             launcher.launch()
         command, args, env = execute.call_args.args
         self.assertEqual(command, "/test/npx")
-        self.assertEqual(args, ["/test/npx", "-y", "oura-ring-mcp"])
+        self.assertEqual(args, ["/test/npx", "-y", "oura-ring-mcp@0.1.4"])
         self.assertTrue(env["OURA_ACCESS_TOKEN"] == self.access)
         self.assertEqual(env["OURA_MCP_AUTH_MODE"], "managed")
         self.assertIn(str(SCRIPTS / "oura_mcp_runtime.cjs"), env["NODE_OPTIONS"])
