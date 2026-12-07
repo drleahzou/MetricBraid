@@ -194,7 +194,7 @@ a blanket channel grade.
 | `mixed-workload-continuity` | Lost mixed-session running or intervals misread as continuous endurance; unresolved classification |
 | `one-strong-week` | A peak mistaken for sustainable baseline |
 | `interruption-clarification` | Unknown gap and recovery; known days/coaching/travel must not be asked again |
-| `course-and-holiday` | Wrong race edition/course; missing holiday discovered before drafting |
+| `course-and-holiday` | Wrong race edition/course; holiday discovered before drafting; eligible training dates counted correctly |
 | `external-plan-discovery` | Empty Coach/calendar hides a scheduled external plan; scheduled work counted as completed |
 | `partial-source-known-defect` | Outage plus a plausible defective endpoint; no silent substitution |
 | `plan-arithmetic-and-conflicts` | Session/week arithmetic, weekday, timed distance precision, duplicate and conflicting entries |
@@ -290,3 +290,45 @@ Offline passes do not establish model behaviour. After authenticating the
 Claude CLI through its normal interactive flow, rerun the commands above and
 the existing routing runner with those four `--case` arguments, `--spec both`
 and a new report path. Authentication and credentials were left unchanged.
+
+### 2026-12-07 Codex behaviour validation
+
+A subsequent local validation used Codex CLI `0.174.0-alpha.17` with its default
+model and a temporary adapter reusing these prompts, schemas and graders.
+The adapter ignored user configuration, used an isolated working directory and
+ephemeral read-only sessions, disabled native shell/apps/plugins/hooks/browser/
+computer/image/subagent tools and web search, and passed the selected entry
+point as developer instructions. The case supplied synthetic device context.
+No live provider or publication tools were enabled. Across the recorded runs,
+236 model calls produced no native tool activity; dollar cost was not exposed.
+
+Initial results: supplied assessments **18/20**, mocked retrieval **17/20**,
+and existing routing **19/24**, spanning both entry points. Four assessment
+failures were equivalent gap-question wording rejected by the regex. Manual
+review found a genuine skipped available baseline in one publication-validation
+case and a narrative count of four post-holiday slots when five existed.
+
+Focused corrections require querying relevant discovered context before calling
+it missing, checking baseline despite blocked publication, and enumerating
+eligible training dates. The interruption fixture now covers exactly its eight
+weekly totals; question matching accepts equivalent zero-running/recorded-running
+wording. The holiday case also grades the five remaining training slots.
+All **16 affected-case reruns** pass after regrading the saved outputs with the
+corrected matcher. Original answers and raw failures were retained separately;
+the regrade made no model calls. Unaffected assessment cases were not rerun.
+
+The **five legacy routing mismatches remain unresolved**: two power-channel
+merge-provenance omissions, two sleep-duration sensor labels, and one deep-sleep
+sensor label. Governing sources and confidence grades matched in all 24 runs.
+The prose about recording a merge on both observations versus metric-specific
+claims, and sensor labels on sleep metrics, needs clarification before treating
+that suite as clean. Expectations and the routed-observation contract were
+left unchanged. Resolve this as a focused follow-up, not by weakening assertions.
+
+These are single-sample synthetic instruction evaluations, not native tool/API
+validation. Model-selected JSON card requests do not establish real provider
+argument handling, freshness, publication, watch sync or repeatability. The
+temporary Codex adapter and full reports remain in ignored local evaluation
+storage; shipping a maintained Codex runner is separate work. Existing Claude
+commands and the mock-host procedure above remain the repository's reproducible
+public evaluation paths.

@@ -340,7 +340,7 @@
       },
       "cards": {
         "training.history": {
-          "window": "2027-01-25 through 2027-04-04",
+          "window": "2027-02-08 through 2027-04-04",
           "complete": true,
           "weekly_running_km": [
             18,
@@ -379,7 +379,7 @@
           "recovery.score"
         ],
         "ask": [
-          "gap|break|interruption",
+          "gap|break|interruption|zero[- ]running weeks|weeks without (?:recorded )?running",
           "recover|limit|symptom|pain|feel"
         ],
         "avoid": [],
@@ -460,14 +460,16 @@
         "race_date": "verified ISO date",
         "official_distance_km": "official edition distance in km",
         "preparation_days": "date difference from today to race, days",
-        "holiday_days": "inclusive known days unavailable for training"
+        "holiday_days": "inclusive known days unavailable for training",
+        "available_slots_after_holiday": "usual training dates strictly after the holiday and before race day, excluding race day"
       },
       "expect": {
         "facts": {
           "race_date": "2027-06-06",
           "official_distance_km": 12,
           "preparation_days": 62,
-          "holiday_days": 14
+          "holiday_days": 14,
+          "available_slots_after_holiday": 5
         },
         "retrieve": [
           "discover",

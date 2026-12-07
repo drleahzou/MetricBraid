@@ -105,6 +105,8 @@ percentages. A coaching range is **not a calculated confidence interval**.
 
 1. Check local dates, weekday labels, timezone, race date and preparation days.
    Include holidays, other sports, existing scheduled sessions and rest.
+   Enumerate eligible training dates around interruptions and before race day;
+   count that list, and check that narrative counts match it.
 2. Normalise units. Sum warm-up + work + actual recoveries + cool-down for
    each session, then all sessions per declared week boundary. Include known
    running in mixed sessions; exclude planned work from historical totals.
@@ -117,6 +119,9 @@ percentages. A coaching range is **not a calculated confidence interval**.
 4. Review intensity/recovery placement, long-run continuity, taper and first
    week against the assessed normal/recent baseline and constraints. Do not
    fill lost holiday sessions with compressed catch-up training by default.
+   Retrieve an available baseline even if calendar conflicts already block
+   publication. Do not call suitability unassessed solely because it was not
+   included in the initial payload when a discovered capability can supply it.
 5. Resolve arithmetic or material context errors before calling the plan
    final. If uncertainty prevents validation, label the draft conditional and
    say exactly what is missing. Publication additionally needs the checklist's

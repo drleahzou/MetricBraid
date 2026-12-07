@@ -489,6 +489,10 @@ routing and disclosure, not a full assessment. Interpretation and beyond need
 a decision, compact retrieval plan, coverage/omissions, personal baseline and
 context, then output validation. Separate observations, assumptions,
 calculations, judgment and uncertainty.
+Before calling relevant context unavailable or asking the user for it, query
+the discovered read capability that could supply it. Full plan validation
+checks the available training baseline even when a calendar conflict already
+blocks publication; an arithmetic-only check must be labelled as such.
 
 Read the [assessment checklist](references/2026-12-07-holistic-assessment.md)
 for these steps. For running performance or training planning, also load the

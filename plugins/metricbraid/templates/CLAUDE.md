@@ -673,6 +673,10 @@ routing and disclosure. For interpretation and beyond, identify the decision,
 plan compact retrieval, track coverage and omissions, establish the personal
 baseline and missing context, then validate the answer before presenting it.
 Keep observations, assumptions, calculations, judgment and uncertainty distinct.
+Before calling relevant context unavailable or asking the user for it, query
+the discovered read capability that could supply it. Full plan validation
+checks the available training baseline even when a calendar conflict already
+blocks publication; an arithmetic-only check must be labelled as such.
 
 Use the lightweight [assessment checklist](https://github.com/drleahzou/MetricBraid/blob/main/spec/2026-12-07-holistic-assessment.md)
 for those steps, and load the [running workflow](https://github.com/drleahzou/MetricBraid/blob/main/spec/2026-12-07-running-assessment.md)

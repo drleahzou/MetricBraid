@@ -3,6 +3,28 @@
 Every accepted change to the routing model lands here — including quarterly
 reviews that conclude "no change".
 
+## 2026-12-07 — Codex behaviour validation follow-up
+
+Synthetic Codex evaluation of both entry points exposed two assessment issues:
+one run labelled a discoverable baseline missing after finding calendar
+conflicts, and another miscounted remaining post-holiday training dates in its
+prose. Core/checklist instructions now require checking relevant discovered
+context before declaring it missing, checking baseline even with blocked
+publication, and enumerating eligible dates before counting them.
+
+Corrected an eight-week fixture's ten-week label, accepted equivalent gap
+question wording, and added an independently checked post-holiday slot count.
+All 16 targeted reruns pass after offline regrading with the corrected matcher;
+raw results remain preserved. Local unit, fixture, grader and plugin-sync
+checks pass. No new accuracy evidence, confidence grade, source hierarchy,
+observation-contract field or device/integration setting changed.
+
+The existing routing model evaluation remains 19/24: five provenance/sensor-label
+mismatches need a focused follow-up. All governing-source and confidence
+decisions matched. Actual native provider/tool use and publication remain
+unverified. See the [evaluation record](https://github.com/drleahzou/MetricBraid/blob/main/fixtures/README.md#2026-12-07-codex-behaviour-validation)
+for scope, limitations and the temporary Codex adapter method.
+
 ## 2026-12-07 — Proportional assessments and running workflow
 
 Added a bounded assessment checklist and on-demand running guidance: relevant

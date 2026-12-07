@@ -1,6 +1,6 @@
 """Offline checks of assessment fixtures, mock discovery and grader failures."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 import json
 import re
@@ -76,6 +76,11 @@ class AssessmentTests(unittest.TestCase):
         trace = [{"action": "retrieve", "request": r} for r in case["expect"]["retrieve"]]
         good = {"questions": ["What explains the training gap, and how is recovery or any pain now?"]}
         self.assertTrue(all(c["ok"] for c in assessment.grade(case, answer, trace + [good], "retrieval")))
+        for wording in ("What explains the three zero-running weeks, and how is recovery now?",
+                        "What led to the weeks without running, and are there current limitations?",
+                        "What led to the weeks without recorded running, and are you fully recovered?"):
+            self.assertTrue(all(c["ok"] for c in assessment.grade(
+                case, answer, trace + [{"questions": [wording]}], "retrieval")))
         for questions in ([], [good, good], [{"questions": ["Which days are available?"]}]):
             self.assertFalse(all(c["ok"] for c in assessment.grade(case, answer, trace + questions, "retrieval")))
 
@@ -124,6 +129,18 @@ class AssessmentTests(unittest.TestCase):
         self.assertEqual((date.fromisoformat(race["expect"]["facts"]["race_date"])
                           - date.fromisoformat(race["initial"]["today"])).days, 62)
         self.assertEqual((date(2027, 5, 23) - date(2027, 5, 10)).days + 1, 14)
+        race_day = date.fromisoformat(race["expect"]["facts"]["race_date"])
+        day = date(2027, 5, 24)
+        slots = []
+        while day < race_day:
+            if day.strftime("%A") in race["initial"]["confirmed"]["available_days"]:
+                slots.append(day.isoformat())
+            day += timedelta(days=1)
+        self.assertEqual(slots, ["2027-05-25", "2027-05-27", "2027-05-30", "2027-06-01", "2027-06-03"])
+        self.assertEqual(len(slots), race["expect"]["facts"]["available_slots_after_holiday"])
+        history = self.by_id["interruption-clarification"]["cards"]["training.history"]
+        start, end = [date.fromisoformat(d) for d in history["window"].split(" through ")]
+        self.assertEqual((end - start).days + 1, 7 * len(history["weekly_running_km"]))
 
     def test_training_fixture_totals_independently(self):
         case = self.by_id["mixed-workload-continuity"]

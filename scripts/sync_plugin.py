@@ -45,6 +45,8 @@ EVIDENCE_EXCLUDE = {"watchlist.yaml", ".watch-state.json"}
 # to the repo on GitHub. Anything not listed here is copied byte-for-byte.
 REWRITES: dict[str, list[tuple[str, str]]] = {
     "references/CHANGELOG.md": [
+        ("../fixtures/README.md#2026-12-07-codex-behaviour-validation",
+         f"{GH}/fixtures/README.md#2026-12-07-codex-behaviour-validation"),
         ("../fixtures/README.md#assessment-regressions-three-different-verification-levels",
          f"{GH}/fixtures/README.md#assessment-regressions-three-different-verification-levels"),
     ],

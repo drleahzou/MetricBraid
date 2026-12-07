@@ -29,6 +29,8 @@ axis, persistent profile or requirement to print the agent's working notes.
    summary/detail level, unavailable/defective fields and material omissions.
    Follow pages to the required boundary; an empty page, truncated response,
    stale cache or missing permission is not proof of no activity or no plan.
+   Distinguish not yet queried from unavailable: query relevant discovered
+   capabilities before reporting missing context or asking the user for it.
 4. Retrieve detail selectively when classification, effort, times, splits or
    plan origin cannot be established from summaries. Stop when the decision has
    sufficient coverage, or disclose the bounded limitation. Never invent a
