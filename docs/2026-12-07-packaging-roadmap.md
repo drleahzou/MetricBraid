@@ -1,7 +1,8 @@
 # Packaging and distribution roadmap
 
-**Status: draft for decision. Task 1 is implemented locally pending review;
-later tasks remain proposals.**
+**Status: Task 1 merged in PR #30. Task 2 preflight prepared locally for review;
+directory submission remains blocked by the findings in section 7. Later tasks
+remain proposals.**
 
 MetricBraid works. The problem this document addresses is that the distance
 between "someone hears about it" and "someone gets their first routed answer"
@@ -598,9 +599,95 @@ Updated 2026-12-07. Items 1 to 3 are closed; see section 3.
 | 2 | Garmin distribution scope | **Closed.** Garmin's FAQ names "developers, hobbyists, data enthusiasts, and individuals who want to build personal applications using their own Garmin data". Each-user-own-key fits; a hosted service does not. |
 | 3 | Personal API endpoint coverage | **Closed, unfavourably.** 28 endpoints, enumerated in 3.5. VO2max is available. Training status, readiness, load balance, race predictions, endurance score, lactate threshold and recovery time are not. See 3.5. |
 | 4 | **Personal API Supplemental Terms** | **Open — the remaining gap.** Login-gated at the key-creation screen. Read it on the acceptance screen before accepting. Confirm it contains no AI clause and permits a locally run tool. |
-| 5 | Directory component support and credential policy | **Open.** Which plugin components load on claude.ai and Cowork, and whether a bundled MCP server requiring user credentials affects eligibility. The publishing page does not address the credential policy. |
+| 5 | Directory component support and credential policy | **Partly closed.** Component support and published directory checks verified below. This bundle's Cowork setup, private credential-cache eligibility, name availability and portal scan remain unverified. Known pinning and reviewer-hold findings prevent a submission-ready claim. |
 | 6 | Oura PAT status and membership requirement | **Open.** Confirm against Oura's own documentation; the PAT deprecation is currently secondary, and Oura's docs still list PATs. |
 | 7 | MCPB OAuth support | **Open.** Confirm against the MCPB specification that local bundles still cannot do OAuth. |
+
+### Task 2 directory preflight — 2026-12-07
+
+**Local preparation, not directory approval.** Claude Code **2.1.293** reports
+`✔ Validation passed` for
+`claude plugin validate ./plugins/metricbraid --strict`. Its JSON report has
+`success: true`, with no errors or warnings. The
+[publishing guide](https://code.claude.com/docs/en/plugins/publish)
+distinguishes this syntax/schema check from the portal's additional checks.
+
+Inventory: 27 tracked plugin files; largest 50,052 bytes; README already above
+40 words; manifest declares MIT. No tracked symlinks, top-level `bin/`, or
+package-source configuration files were found. These are local observations,
+not a portal validation result.
+
+#### Component support
+
+**V** = documented component support; **U** = bundle-specific operation not
+verified. The official
+[support table](https://claude.com/docs/plugins/platform-support) covers skill,
+command and local-server loading. The
+[skill resource guide](https://claude.com/docs/skills/how-to) covers referenced
+files; it does not establish that top-level plugin helpers work in chat.
+
+| Shipped component | claude.ai chat | Cowork | Claude Code |
+|---|---|---|---|
+| `skills/health-data-routing/SKILL.md` | V: loads | V: loads | V: loads |
+| Skill `references/` | V: skill resources | V: skill resources | V: skill resources |
+| `commands/metricbraid-init.md` | V: loads as a skill; setup U | V: command loads; setup U | V: command loads; full interactive setup U |
+| `templates/CLAUDE.md`, `devices.yaml`, `food-log.example.csv` | U: top-level copy workflow | U: top-level copy workflow | Init copy paths inspected; assets, not automatic instructions; interactive copy U |
+| `scripts/oura_auth.py` | U: standalone workflow | U: terminal, browser and home-cache access | Offline helper tests pass; real consent U |
+| `scripts/oura_mcp_launch.py`, `oura_mcp_runtime.cjs` | V: local MCP route ignored | V: local-server type; runtime U | Offline renewal/path tests pass; live API U |
+| `.mcp.json`: Garmin | V: ignored | V: local sessions only; auth U | V: local server; live auth U |
+| `.mcp.json`: Oura | V: ignored | V: local sessions only; auth U | V: local server; live auth U |
+
+Manifest metadata is read across surfaces; README/SETUP are documentation,
+not executable components. See the official
+[folder reference](https://claude.com/docs/plugins/build).
+No authenticated host installation was performed. A registry must still be
+supplied and confirmed before routing; an unavailable integration stays visible.
+
+#### Known directory findings and unresolved decisions
+
+The [directory checklist](https://claude.com/docs/plugins/pre-submission-checklist)
+requires exact launcher pins. Garmin directly uses an unpinned Git source and
+`mcp<2`; Oura's Python launcher runs unpinned `oura-ring-mcp`. Expect a Garmin
+pinning blocker. Python server scripts are reviewer-held rather than fully
+followed, so wrapping Oura does not establish compliance. Inherited credential
+use also attracts a hold; the checklist directs authors to sensitive
+`userConfig` fields. Private OAuth-cache eligibility is unverified. A hold is
+not a rejection. No portal report was obtained.
+
+No dependency pins or credential flows were changed: those require separate
+approval under the repository's working instructions. The listing README now
+discloses local code, downloads and provider/session data flow.
+
+The [Directory Policy](https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy)
+also calls for a privacy-policy link, verified support contact, reviewer test
+account/sample data, three working examples, and endpoint ownership or an
+approved-connector exception. `SECURITY.md` is not asserted to satisfy a
+privacy policy. The README now gives three example requests; live execution
+and reviewer-access arrangements remain unverified. The maintainer must
+resolve how these requirements apply to third-party Garmin/Oura endpoints and
+user-supplied exports; no terms were accepted or compliance claimed.
+
+#### Maintainer handoff and release timing
+
+After approving the dependency/authentication follow-up, use Repository
+`drleahzou/MetricBraid`, Plugin path `plugins/metricbraid`, and the intended
+release branch/tag in the portal. These are the
+[documented source fields](https://claude.com/docs/plugins/submit).
+Validate that exact published commit, resolve blocking findings, inspect the
+reported surfaces, and review the data-handling/contact fields before submission.
+Name availability and portal/security-scan results remain unverified. No
+submission, account change, webhook, tag or release was created in Task 2.
+
+Metadata keeps the stable name, author, URLs, MIT license and version **0.3.0**.
+Descriptions now qualify Claude Code setup and local integrations;
+`source-routing` replaces the ambiguous `sensor-fusion` keyword/tag in both
+manifests. GitHub's current repository description still fits; it was not changed.
+Record each task in its PR. At the next approved release, increment the manifest
+version, tag it and publish GitHub release notes together. Keeping 0.3.0 across
+commits does not deliver those commits to existing plugin installs through
+normal updates, as the publishing guide explains. A Phase 1 release after
+Tasks 1–3 is the recommended default; an earlier release is a separate decision.
+Do not use `evidence/CHANGELOG.md` for packaging-only release notes.
 
 ### Revised verdict on Phase 3
 
