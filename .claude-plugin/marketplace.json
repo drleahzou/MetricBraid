@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "metricbraid",
-      "description": "Evidence-aware wearable data analysis, running assessment and training planning with source routing, deduplication, provenance and explicit uncertainty. Garmin and Oura integrations are bundled. After installing, reload plugins and run /metricbraid:metricbraid-init in your project.",
+      "description": "Evidence-aware wearable data analysis, running assessment and training planning with source routing, deduplication, provenance and explicit uncertainty. Optional Garmin and Oura integrations need local setup. In Claude Code, reload plugins and run /metricbraid:metricbraid-init in your project.",
       "source": "./plugins/metricbraid",
       "category": "productivity",
       "tags": [
@@ -17,7 +17,7 @@
         "wearables",
         "quantified-self",
         "provenance",
-        "sensor-fusion",
+        "source-routing",
         "mcp",
         "data-quality",
         "oura",

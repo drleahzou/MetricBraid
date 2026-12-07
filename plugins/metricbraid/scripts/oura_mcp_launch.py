@@ -33,7 +33,7 @@ def launch():
     command = shutil.which("npx")
     if not command:
         raise oura_auth.AuthError("Oura needs Node.js 18+ and npx; install Node.js, then reconnect Oura")
-    os.execvpe(command, [command, "-y", "oura-ring-mcp"], env)
+    os.execvpe(command, [command, "-y", "oura-ring-mcp@0.1.4"], env)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,17 @@ records, preserves provenance, checks relevant history and personal context,
 and validates recommendations and plan arithmetic before presenting them.
 Quick factual lookups stay brief.
 
-After installing this plugin, run `/reload-plugins`, then run
+## Platform support
+
+The skill loads in chat, Cowork and Claude Code. In chat, the init command
+loads as a skill; its local terminal/browser setup flow is not verified there.
+The bundled local MCP servers are ignored in chat. Cowork supports local MCP
+servers in sessions running on your computer, but this bundle's Cowork setup
+and credential access have not been tested. Claude Code is the documented
+setup route below. These component limits follow the official
+[plugin loading guide](https://claude.com/docs/plugins/build#check-what-each-app-loads).
+
+For Claude Code setup, run `/reload-plugins`, then run
 `/metricbraid:metricbraid-init` inside the project where you want to use
 MetricBraid.
 
@@ -26,10 +36,31 @@ The plugin is self-contained. For the manual authentication steps, see
 [`SETUP.md`](SETUP.md). The Oura OAuth helper is at
 [`scripts/oura_auth.py`](scripts/oura_auth.py).
 
-MetricBraid does not upload health data or pull any health records during
-setup. It adds rules for deciding which source governs each measurement,
+## Local integrations and data handling
+
+Garmin runs a third-party server through `uvx` from
+`github.com/Taxuspt/garmin_mcp`. Oura's Python launcher starts the third-party
+`oura-ring-mcp` package through `npx`; a Node preload resolves credentials
+before Oura API requests. Package launchers download code from GitHub or
+package registries and execute it locally. These services use the permissions
+of the account running them.
+
+Oura client credentials and tokens are saved in `~/.oura-mcp/`; Garmin's token
+cache is in `~/.garminconnect/`. Optional credential environment overrides are
+also supported. Setup does not pull health records. When you request a live
+query, the selected provider's server returns observations to your Claude
+session. MetricBraid has no maintainer-run health-data backend; the selected
+provider and Claude host have their own data-handling policies. The setup
+guide explains authentication and recovery. Never paste credentials into chat.
+
+MetricBraid adds rules for deciding which source governs each measurement,
 preserving provenance, and reporting unresolved conflicts rather than silently
 averaging sensors.
+
+This is consumer data-quality guidance, not a diagnostic instrument or medical
+advice. Do not use it to diagnose illness or make treatment decisions. The
+[security and safety guidance](https://github.com/drleahzou/MetricBraid/blob/main/SECURITY.md)
+explains the existing boundary.
 
 For running assessments, the skill includes guidance for completed training,
 continuous-running evidence, race results, existing plans, recovery and travel.
@@ -37,6 +68,14 @@ Missing observations and uncertainty stay explicit. Calendar publication needs
 explicit authorisation and compatible host/provider tools; a generated plan
 does not confirm watch delivery. Current research and official race checks
 depend on the host agent's browsing capabilities.
+
+Example requests, after supplying your actual device registry and observations:
+
+- Explain the source and confidence for last night's sleep duration and stages.
+- Route these overlapping workout records separately for event data and heart
+  rate, showing which records were absorbed.
+- Summarise this pasted food log using its entry-source labels, without using
+  wearable calorie estimates to infer an energy deficit.
 
 See the [plugin manifest](.claude-plugin/plugin.json) for the source version and
 [GitHub Releases](https://github.com/drleahzou/MetricBraid/releases) for published
