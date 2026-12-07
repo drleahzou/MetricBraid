@@ -135,7 +135,7 @@ def credentials(interactive=False):
     if (not cid or not secret) and interactive and sys.stdin.isatty():
         configure()
         return credentials()
-    if not cid or not secret:
+    if not all(isinstance(value, str) and value for value in (cid, secret)):
         die(f"no client credentials; run: {next_command('configure')}")
     return cid, secret
 
@@ -158,6 +158,12 @@ def post_token(payload):
     return value
 
 
+def header_safe_access_token(value):
+    # Headers.set can include an invalid header value in its exception message.
+    # Reject whitespace, controls and non-ASCII before a token reaches Node.
+    return isinstance(value, str) and bool(value) and all(33 <= ord(c) <= 126 for c in value)
+
+
 def save(tok):
     tok = dict(tok)
     try:
@@ -165,6 +171,8 @@ def save(tok):
         if not math.isfinite(lifetime) or lifetime <= 0:
             raise ValueError
         if not all(isinstance(tok.get(k), str) and tok[k] for k in ("access_token", "refresh_token")):
+            raise ValueError
+        if not header_safe_access_token(tok["access_token"]):
             raise ValueError
     except (TypeError, ValueError):
         die(f"incomplete Oura token response; run: {next_command('login')}")
@@ -247,7 +255,7 @@ def valid_access_token():
             expiry = float(tok.get("expires_at", 0))
         except (TypeError, ValueError):
             expiry = 0
-        if isinstance(access, str) and access and math.isfinite(expiry):
+        if header_safe_access_token(access) and math.isfinite(expiry):
             if time.time() < expiry - EXPIRY_MARGIN_SECONDS:
                 return access
 

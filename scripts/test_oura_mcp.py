@@ -140,6 +140,32 @@ class OuraTests(unittest.TestCase):
         if os.name != "nt":
             self.assertEqual(auth.TOKEN_FILE.stat().st_mode & 0o777, 0o600)
 
+    def test_invalid_cached_access_value_refreshes_before_reaching_node(self):
+        for character in ("\n", "\t", "\x7f", "é"):
+            with self.subTest(character=repr(character)):
+                self.access = secrets.token_urlsafe() + character + secrets.token_urlsafe()
+                self.store(expired=False)
+                resolved = auth.valid_access_token()
+                self.assertTrue(resolved == self.access)
+                self.assertTrue(auth.header_safe_access_token(resolved))
+        self.assertEqual(self.refreshes, 4)
+
+    def test_invalid_oauth_access_value_is_never_saved_or_disclosed(self):
+        original = auth.TOKEN_FILE.read_bytes()
+        bad = secrets.token_urlsafe() + "\n" + secrets.token_urlsafe()
+        with self.assertRaises(auth.AuthError) as error:
+            auth.save({"access_token": bad, "refresh_token": self.refresh, "expires_in": 3600})
+        self.assertTrue(bad not in str(error.exception), "credential appeared in diagnostic")
+        self.assertIn(auth.next_command("login"), str(error.exception))
+        self.assertTrue(auth.TOKEN_FILE.read_bytes() == original)
+
+    def test_malformed_client_credential_fields_name_configure(self):
+        auth.write_private(auth.CREDENTIAL_FILE, {"client_id": [self.cid], "client_secret": self.secret})
+        with self.assertRaises(auth.AuthError) as error:
+            auth.credentials()
+        self.assertIn(auth.next_command("configure"), str(error.exception))
+        self.assert_no_secrets(str(error.exception))
+
     def test_concurrent_processes_redeem_single_use_refresh_only_once(self):
         self.store(expired=True)
         helper = self.helper()
@@ -232,9 +258,19 @@ class OuraTests(unittest.TestCase):
         self.assertTrue(env["OURA_ACCESS_TOKEN"] == value)
         self.assertEqual(env["OURA_MCP_AUTH_MODE"], "environment")
 
+    def test_invalid_override_cannot_reach_upstream_header_errors(self):
+        value = secrets.token_urlsafe() + "\n" + secrets.token_urlsafe()
+        with patch.dict(os.environ, {"OURA_ACCESS_TOKEN": value}), \
+                patch.object(launcher.os, "execvpe") as execute:
+            with self.assertRaises(auth.AuthError) as error:
+                launcher.launch()
+        execute.assert_not_called()
+        self.assertTrue(value not in str(error.exception), "credential appeared in diagnostic")
+        self.assertIn(auth.next_command("login"), str(error.exception))
+
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for the preload check")
-    def test_installed_plugin_helpers_load_from_path_with_spaces(self):
-        scripts = self.home / "installed plugin with spaces" / "scripts"
+    def test_installed_plugin_helpers_load_from_unicode_path_with_spaces(self):
+        scripts = self.home / "installed plugin café with spaces" / "scripts"
         scripts.mkdir(parents=True)
         for name in ("oura_auth.py", "oura_mcp_launch.py", "oura_mcp_runtime.cjs"):
             shutil.copyfile(sync_plugin.PLUGIN_SCRIPTS / name, scripts / name)
@@ -354,6 +390,10 @@ readline.createInterface({ input: process.stdin }).on("line", command => {
             self.assertTrue(request("recovered")["ok"])
             self.assertTrue(request("request-object")["ok"])
             self.assertTrue(request("foreign")["ok"])
+            self.access = secrets.token_urlsafe() + "\n" + secrets.token_urlsafe()
+            self.store(expired=False)
+            self.assertTrue(request("malformed-cache")["ok"])
+            self.assertEqual(self.refreshes, 2)
         finally:
             proc.stdin.close()
             proc.wait(timeout=15)
