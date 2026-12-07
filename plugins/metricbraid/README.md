@@ -16,7 +16,7 @@ and credential access have not been tested. Claude Code is the documented
 setup route below. These component limits follow the official
 [plugin loading guide](https://claude.com/docs/plugins/build#check-what-each-app-loads).
 
-After installing this plugin, run `/reload-plugins`, then run
+For Claude Code setup, run `/reload-plugins`, then run
 `/metricbraid:metricbraid-init` inside the project where you want to use
 MetricBraid.
 
@@ -56,6 +56,11 @@ guide explains authentication and recovery. Never paste credentials into chat.
 MetricBraid adds rules for deciding which source governs each measurement,
 preserving provenance, and reporting unresolved conflicts rather than silently
 averaging sensors.
+
+This is consumer data-quality guidance, not a diagnostic instrument or medical
+advice. Do not use it to diagnose illness or make treatment decisions. The
+[security and safety guidance](https://github.com/drleahzou/MetricBraid/blob/main/SECURITY.md)
+explains the existing boundary.
 
 For running assessments, the skill includes guidance for completed training,
 continuous-running evidence, race results, existing plans, recovery and travel.

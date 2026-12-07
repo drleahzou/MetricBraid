@@ -599,7 +599,7 @@ Updated 2026-12-07. Items 1 to 3 are closed; see section 3.
 | 2 | Garmin distribution scope | **Closed.** Garmin's FAQ names "developers, hobbyists, data enthusiasts, and individuals who want to build personal applications using their own Garmin data". Each-user-own-key fits; a hosted service does not. |
 | 3 | Personal API endpoint coverage | **Closed, unfavourably.** 28 endpoints, enumerated in 3.5. VO2max is available. Training status, readiness, load balance, race predictions, endurance score, lactate threshold and recovery time are not. See 3.5. |
 | 4 | **Personal API Supplemental Terms** | **Open — the remaining gap.** Login-gated at the key-creation screen. Read it on the acceptance screen before accepting. Confirm it contains no AI clause and permits a locally run tool. |
-| 5 | Directory component support and credential policy | **Partly closed.** Component support and published directory checks verified below. This bundle's Cowork setup, private credential-cache eligibility, name availability and portal scan remain unverified. Known pinning and reviewer-hold findings prevent a submission-ready claim. |
+| 5 | Directory component support and credential policy | **Partly closed.** Component support and published directory checks verified below. Exact pins remain a technical blocker; holds permit submission but require review before publication. Credential-cache eligibility, file/endpoint policy interpretation, Cowork setup, name availability and portal results remain unverified. |
 | 6 | Oura PAT status and membership requirement | **Open.** Confirm against Oura's own documentation; the PAT deprecation is currently secondary, and Oura's docs still list PATs. |
 | 7 | MCPB OAuth support | **Open.** Confirm against the MCPB specification that local bundles still cannot do OAuth. |
 
@@ -611,6 +611,10 @@ Updated 2026-12-07. Items 1 to 3 are closed; see section 3.
 `success: true`, with no errors or warnings. The
 [publishing guide](https://code.claude.com/docs/en/plugins/publish)
 distinguishes this syntax/schema check from the portal's additional checks.
+Review also ran strict validation separately on `plugins/metricbraid/skills`
+and `plugins/metricbraid/commands`; both passed. The brief's local preparation
+criteria pass, but its finish line of submission without further investigation
+is **not met** while the external decisions below remain open.
 
 Inventory: 27 tracked plugin files; largest 50,052 bytes; README already above
 40 words; manifest declares MIT. No tracked symlinks, top-level `bin/`, or
@@ -631,7 +635,7 @@ files; it does not establish that top-level plugin helpers work in chat.
 | `skills/health-data-routing/SKILL.md` | V: loads | V: loads | V: loads |
 | Skill `references/` | V: skill resources | V: skill resources | V: skill resources |
 | `commands/metricbraid-init.md` | V: loads as a skill; setup U | V: command loads; setup U | V: command loads; full interactive setup U |
-| `templates/CLAUDE.md`, `devices.yaml`, `food-log.example.csv` | U: top-level copy workflow | U: top-level copy workflow | Init copy paths inspected; assets, not automatic instructions; interactive copy U |
+| `templates/CLAUDE.md`, `templates/devices.yaml`, `templates/food-log.example.csv` | U: top-level copy workflow | U: top-level copy workflow | Init copy paths inspected; assets, not automatic instructions; interactive copy U |
 | `scripts/oura_auth.py` | U: standalone workflow | U: terminal, browser and home-cache access | Offline helper tests pass; real consent U |
 | `scripts/oura_mcp_launch.py`, `oura_mcp_runtime.cjs` | V: local MCP route ignored | V: local-server type; runtime U | Offline renewal/path tests pass; live API U |
 | `.mcp.json`: Garmin | V: ignored | V: local sessions only; auth U | V: local server; live auth U |
@@ -646,17 +650,21 @@ supplied and confirmed before routing; an unavailable integration stays visible.
 #### Known directory findings and unresolved decisions
 
 The [directory checklist](https://claude.com/docs/plugins/pre-submission-checklist)
-requires exact launcher pins. Garmin directly uses an unpinned Git source and
-`mcp<2`; Oura's Python launcher runs unpinned `oura-ring-mcp`. Expect a Garmin
-pinning blocker. Python server scripts are reviewer-held rather than fully
-followed, so wrapping Oura does not establish compliance. Inherited credential
-use also attracts a hold; the checklist directs authors to sensitive
-`userConfig` fields. Private OAuth-cache eligibility is unverified. A hold is
-not a rejection. No portal report was obtained.
+distinguishes **Blocks** (fix before submitting) from **Policy hold** (submission
+allowed, reviewer decision before publication). Current findings are:
 
-No dependency pins or credential flows were changed: those require separate
-approval under the repository's working instructions. The listing README now
-discloses local code, downloads and provider/session data flow.
+- **Expected blocker:** Garmin's direct launcher has an unpinned Git source and
+  `mcp<2`. Oura's nested `npx` invocation is also unpinned. Both need exact
+  pins; the portal's treatment of a Git commit pin is unverified.
+- **Expected holds:** the Python MCP entry point, inherited credentials, and
+  package execution even after pinning. These do not alone require a rewrite
+  or prevent submission. Wrapping an unpinned launcher does not cure it.
+- **Unknown until portal/reviewer:** name availability, security scan and
+  acceptance of the private OAuth cache. No portal report was obtained.
+
+No dependency pins or credential flows were changed. The listing README
+discloses local code, downloads, provider/session data flow and the existing
+non-diagnostic boundary.
 
 The [Directory Policy](https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy)
 also calls for a privacy-policy link, verified support contact, reviewer test
@@ -664,12 +672,42 @@ account/sample data, three working examples, and endpoint ownership or an
 approved-connector exception. `SECURITY.md` is not asserted to satisfy a
 privacy policy. The README now gives three example requests; live execution
 and reviewer-access arrangements remain unverified. The maintainer must
-resolve how these requirements apply to third-party Garmin/Oura endpoints and
-user-supplied exports; no terms were accepted or compliance claimed.
+resolve their applicability; no terms were accepted or compliance claimed.
+
+In particular, policy **1.G** restricts extraction from user-generated/uploaded
+files, while **3.F** requires endpoint control with an approved-connector
+exception. Their application to this export-based framework and third-party
+local servers needs Anthropic clarification. User approval cannot waive these
+requirements; no contact with Anthropic was made.
+
+#### Approval and owner-action register
+
+| Item | Approval or action needed | Recommended scope and practical effect |
+|---|---|---|
+| Exact dependency pins | **Your approval before implementation**, under the working instructions for dependency changes | Freeze the existing Oura package, Garmin Git revision and MCP 1.x dependency in the launch definitions and matching setup commands; verify compatibility locally. No provider migration, new library or credential change. Pins need deliberate future maintenance; transitive dependencies can still resolve and holds can remain. |
+| Credential integration | **Conditional approval**, only if a change becomes necessary | Keep Task 1's working OAuth cache for now and seek reviewer clarification. A migration to sensitive `userConfig`, or removal of environment overrides, changes authentication and backward compatibility; propose it separately first. |
+| Privacy/support and reviewer access | **Your factual input and approval of public commitments or access** | Confirm the privacy-policy/support contact and any retention statements. Agree on synthetic examples and, if required, a dedicated reviewer account. Do not share personal wearable credentials or real health records. No account was created or shared. |
+| Portal, compliance and release | **Maintainer action and separate publication approval** | Validate the intended published commit in your account, review policy findings and terms, then explicitly approve submission/release. No portal, contact, webhook, version, tag or publication change is authorised by this local review. |
+
+Concrete **candidates for approval**, read from public metadata on 2026-12-07:
+`oura-ring-mcp@0.1.4`, Garmin revision
+`a2ca5fcac34524b83814fe2fcf3d479f8a75983f`, and `mcp==1.30.0`.
+The [Garmin revision's project file](https://github.com/Taxuspt/garmin_mcp/blob/a2ca5fcac34524b83814fe2fcf3d479f8a75983f/pyproject.toml)
+requires MCP `>=1.28.1,<2`; the candidate meets that declared range. Package
+versions were checked against the [Oura registry](https://registry.npmjs.org/oura-ring-mcp/0.1.4)
+and [MCP registry](https://pypi.org/pypi/mcp/1.30.0/json). These are proposed pins,
+not an installed or compatibility-tested dependency set. No packages were
+installed or upgraded during review.
+
+Do not switch authentication merely to avoid a hold: the
+[platform table](https://claude.com/docs/plugins/platform-support) says Cowork
+does not prompt for `user_config` values and skips configurations when a
+referenced option has no default. That trade-off needs testing and a separate
+decision; no secret should be supplied as a default to work around it.
 
 #### Maintainer handoff and release timing
 
-After approving the dependency/authentication follow-up, use Repository
+After resolving the pinning blocker and owner/policy questions, use Repository
 `drleahzou/MetricBraid`, Plugin path `plugins/metricbraid`, and the intended
 release branch/tag in the portal. These are the
 [documented source fields](https://claude.com/docs/plugins/submit).
