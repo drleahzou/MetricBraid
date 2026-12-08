@@ -36,7 +36,7 @@ def bundle_files(root=ROOT):
             raise ValueError("Bundle inputs must be ordinary files inside the checkout")
         files[destination] = path.read_bytes()
 
-    for name in ("gateway.py", "deduplication.py", "manifest.json", "pyproject.toml"):
+    for name in ("gateway.py", "device_draft.py", "deduplication.py", "manifest.json", "pyproject.toml"):
         add(f"desktop/{name}", name)
     add("LICENSE", "LICENSE")
     add(".mcp.json", "providers.json")

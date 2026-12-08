@@ -35,6 +35,7 @@ spec.loader.exec_module(builder)
 async def mock_provider(disconnect=False):
     server = Server("offline-provider")
     counts = {"calls": 0, "cancelled": 0, "started": 0}
+    methods = []
     # Generated in memory by the parent. Must not appear in gateway diagnostics
     # or error responses; no credential fixture is stored in this repository.
     private = os.environ.get("TEST_PRIVATE", "")
@@ -46,13 +47,14 @@ async def mock_provider(disconnect=False):
 
     @server.list_tools()
     async def tools(request: types.ListToolsRequest):
-        names = ["echo"] if not request.params or not request.params.cursor else ["slow", "stats", "error"]
+        names = ["echo"] if not request.params or not request.params.cursor else [
+            "slow", "stats", "error", "get_devices", "get_ring_info"]
         if disconnect and names != ["echo"]:
             asyncio.create_task(leave_after_discovery())
         return types.ListToolsResult(
             tools=[types.Tool(name=name, description="Offline transport test",
                               inputSchema={"type": "object", "properties": {"value": {"type": "integer"}}, "additionalProperties": False},
-                              outputSchema={"type": "object"},
+                              outputSchema={"type": "object"} if name != "get_ring_info" else None,
                               annotations=types.ToolAnnotations(readOnlyHint=True),
                               _meta={"origin": "test"}) for name in names],
             nextCursor="second" if names == ["echo"] else None)
@@ -60,6 +62,7 @@ async def mock_provider(disconnect=False):
     @server.call_tool()
     async def call(name, arguments):
         counts["calls"] += 1
+        methods.append(name)
         if name == "error":
             return types.CallToolResult(content=[types.TextContent(type="text", text=private)], isError=True)
         if name == "slow":
@@ -70,7 +73,18 @@ async def mock_provider(disconnect=False):
                 counts["cancelled"] += 1
                 raise
         if name == "stats":
-            return dict(counts)
+            return dict(counts, methods=list(methods))
+        if name == "get_devices":
+            payload = json.dumps([{"device_name": "Example recorder", "device_id": 123,
+                                   "serial_number": "fictional-serial"}])
+            return types.CallToolResult(content=[types.TextContent(type="text", text=payload)],
+                                        structuredContent={"result": payload})
+        if name == "get_ring_info":
+            mode = os.environ.get("TEST_METADATA_MODE")
+            payload = ("Error: metadata unavailable" if mode == "error" else
+                       "No ring configuration found. Make sure your ring is set up in the Oura app."
+                       if mode == "empty" else "## Oura Ring\n- **Hardware Type:** example-code")
+            return types.CallToolResult(content=[types.TextContent(type="text", text=payload)])
         meta = server.request_context.meta
         if meta and meta.progressToken is not None:
             await server.request_context.session.send_progress_notification(meta.progressToken, 1, 1, "done")
@@ -158,7 +172,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         result = await instance.call("metricbraid_context", {})
         self.assertIn("No device registry configured", result.content[0].text)
         self.assertIn("## SAFETY BOUNDARY", result.content[0].text)
-        self.assertEqual(len(instance.local_tools()), 5)
+        self.assertEqual(len(instance.local_tools()), 6)
         result = await instance.call("metricbraid_reconnect", {"provider": "oura"})
         self.assertTrue(result.isError)
         self.assertTrue(all(provider.task is None for provider in instance.providers.values()))
@@ -204,7 +218,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_pagination_namespacing_concurrent_results_progress_and_errors(self):
         instance = await self.connected({name: self.parameters() for name in ("oura", "garmin")})
-        self.assertEqual(len(instance.providers["oura"].catalog), 4)
+        self.assertEqual(len(instance.providers["oura"].catalog), 6)
         tool = instance.providers["oura"].catalog["oura__echo"][1]
         self.assertTrue(tool.annotations.readOnlyHint)
         self.assertEqual(tool.meta, {"origin": "test"})
@@ -339,11 +353,15 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                     await client.list_tools()  # bind before the optional provider is ready
                     await asyncio.wait_for(instance.providers["oura"].ready.wait(), 10)
                     await asyncio.wait_for(changed.wait(), 10)
-                    self.assertEqual(len((await client.list_tools()).tools), 9)
+                    self.assertEqual(len((await client.list_tools()).tools), 12)
                     result = await client.call_tool("oura__echo", {"value": 9})
                     self.assertEqual(result.structuredContent["value"], 9)
                     result = await client.call_tool("oura__echo", {"value": "invalid"})
                     self.assertTrue(result.isError)
+                    draft = await client.call_tool("metricbraid_device_draft", {"providers": ["oura"]})
+                    self.assertFalse(json.loads(draft.content[0].text)["can_route"])
+                    invalid = await client.call_tool("metricbraid_device_draft", {"providers": ["oura"], "confirmed": True})
+                    self.assertTrue(invalid.isError)
                     await client.send_ping()
             finally:
                 task.cancel()
@@ -386,7 +404,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                     initialized = await client.initialize()
                     self.assertIn("metricbraid_context", initialized.instructions)
                     tools = await client.list_tools()
-                    self.assertEqual(len(tools.tools), 5)
+                    self.assertEqual(len(tools.tools), 6)
                     document = (REPO / "docs/2026-12-08-deterministic-deduplication.md").read_text()
                     payload = json.loads(document.split("```json\n")[1].split("\n```")[0])
                     result = await client.call_tool("metricbraid_deduplicate", {"mode": "inspect", "records": payload["records"]})
@@ -431,6 +449,51 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(status["providers"], {"oura": "not selected", "garmin": "not selected"})
             diagnostics.seek(0)
             self.assertNotIn(self.private, diagnostics.read())
+
+    async def test_device_draft_reads_only_requested_metadata_and_never_changes_registry(self):
+        registry = self.root / "confirmed.yaml"
+        registry.write_text("devices: []\nknown_defects: []\n")
+        original = registry.read_bytes()
+        instance = await self.connected({name: self.parameters() for name in ("oura", "garmin")},
+                                        {"METRICBRAID_DEVICES_FILE": str(registry)})
+        response = await instance.call("metricbraid_device_draft", {"providers": ["garmin"]})
+        result = json.loads(response.content[0].text)
+        self.assertFalse(result["can_route"])
+        self.assertEqual([item["provider"] for item in result["candidates"]], ["garmin"])
+        self.assertNotIn("fictional-serial", response.model_dump_json())
+        self.assertEqual(registry.read_bytes(), original)
+        garmin_stats = (await instance.call("garmin__stats", {})).structuredContent
+        oura_stats = (await instance.call("oura__stats", {})).structuredContent
+        self.assertEqual(garmin_stats["methods"], ["get_devices", "stats"])
+        self.assertEqual(oura_stats["methods"], ["stats"])
+        both = await instance.call("metricbraid_device_draft", {"providers": ["oura", "garmin"]})
+        self.assertEqual(len(json.loads(both.content[0].text)["candidates"]), 2)
+        self.assertEqual(registry.read_bytes(), original)
+
+    async def test_device_draft_never_launches_unselected_sources_or_guesses_hardware(self):
+        instance = await self.connected()
+        response = await instance.call("metricbraid_device_draft", {"providers": ["oura"]})
+        result = json.loads(response.content[0].text)
+        self.assertEqual(result["candidates"], [])
+        self.assertFalse(result["can_route"])
+        self.assertIn("not selected", result["sources"]["oura"])
+        self.assertTrue(all(provider.task is None for provider in instance.providers.values()))
+        for requested in (None, [], ["other"], ["oura", "oura"], [{}]):
+            invalid = await instance.call("metricbraid_device_draft", {"providers": requested})
+            self.assertTrue(invalid.isError)
+
+    async def test_partial_failed_or_empty_metadata_keeps_other_candidates_unconfirmed(self):
+        for mode in ("error", "empty"):
+            with self.subTest(mode=mode):
+                parameters = self.parameters()
+                parameters.env["TEST_METADATA_MODE"] = mode
+                instance = await self.connected({"oura": parameters, "garmin": self.parameters()})
+                response = await instance.call("metricbraid_device_draft", {"providers": ["oura", "garmin"]})
+                result = json.loads(response.content[0].text)
+                self.assertFalse(result["can_route"])
+                self.assertEqual([item["provider"] for item in result["candidates"]], ["garmin"])
+                self.assertIn("unavailable" if mode == "error" else "no candidates", result["sources"]["oura"])
+                self.assertTrue(all(not item["confirmed"] for item in result["candidates"]))
 
 
 if __name__ == "__main__":

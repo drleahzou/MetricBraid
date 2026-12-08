@@ -19,11 +19,15 @@ from mcp.server import NotificationOptions, Server
 from mcp.server.stdio import stdio_server
 from mcp.shared.exceptions import McpError
 
+from device_draft import METADATA_TOOLS, candidates_from_metadata, draft_result
+
 ROOT = Path(__file__).resolve().parent
 INSTRUCTIONS = (
     "Before analysing observations, call metricbraid_context to read the configured "
     "device registry and canonical MetricBraid rules. Read relevant dossiers with "
     "metricbraid_reference. Hardware must be user-declared, never inferred from tools. "
+    "During setup, metricbraid_device_draft may suggest candidates from explicitly selected "
+    "providers; these are unconfirmed and must never be routed or written as active configuration. "
     "Check metricbraid_status and disclose unavailable configured sources before analysis; "
     "never silently substitute data. Provider prefixes change tool names only. "
     "Preserve separate routing and measurement confidence, provenance and unresolved "
@@ -288,6 +292,16 @@ class Gateway:
                 inputSchema={"type": "object", "properties": {"path": {"type": "string", "enum": sorted(self.index)}},
                              "required": ["path"], "additionalProperties": False}),
             types.Tool(
+                name="metricbraid_device_draft",
+                description=("Only when the user requests setup discovery: read device/ring metadata "
+                             "from the explicitly requested, selected providers and propose unconfirmed "
+                             "candidates. No health observations, capability inference or registry writes."),
+                annotations=types.ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+                inputSchema={"type": "object", "properties": {"providers": {
+                    "type": "array", "items": {"type": "string", "enum": ["oura", "garmin"]},
+                    "minItems": 1, "maxItems": 2, "uniqueItems": True}},
+                    "required": ["providers"], "additionalProperties": False}),
+            types.Tool(
                 name="metricbraid_status",
                 description=("Report provider selection, connection state and setup actions. "
                              "Does not fetch health data or prove registry confirmation."),
@@ -299,6 +313,39 @@ class Gateway:
                 inputSchema={"type": "object", "properties": {"provider": {"type": "string", "enum": ["oura", "garmin"]}},
                              "required": ["provider"], "additionalProperties": False}),
         ]
+
+    async def device_draft(self, requested):
+        if (not isinstance(requested, list) or not requested or len(requested) > 2
+                or any(not isinstance(name, str) or name not in METADATA_TOOLS for name in requested)
+                or len(set(requested)) != len(requested)):
+            return text_result("Explicitly select Oura and/or Garmin metadata sources for this draft.", error=True)
+        candidates, sources = [], {}
+        for name in requested:
+            provider = self.providers[name]
+            tool_name = proxy_name(name, METADATA_TOOLS[name])
+            if provider.parameters is None:
+                sources[name] = "not selected; use manual declarations or explicitly enable this provider"
+                continue
+            if provider.state != "ready" or tool_name not in provider.catalog:
+                sources[name] = "unavailable; no hardware inferred, use manual declarations or finish setup"
+                continue
+            # The allowlist contains hardware metadata only. Never fall back to
+            # personal_info, observations, activity history or another server.
+            result = await self.call(tool_name, {})
+            if result.isError:
+                sources[name] = "metadata request failed; use manual declarations, no hardware inferred"
+                continue
+            payload = result.structuredContent
+            if payload is None:
+                payload = "\n".join(item.text for item in result.content if isinstance(item, types.TextContent))
+            try:
+                found = candidates_from_metadata(name, payload)
+            except (ValueError, TypeError):
+                sources[name] = "metadata format unavailable; use manual declarations, no hardware inferred"
+                continue
+            candidates.extend(found)
+            sources[name] = "candidates only; user confirmation required" if found else "no candidates; ask the user, do not remove existing devices"
+        return text_result(json.dumps(draft_result(candidates, sources), indent=2, ensure_ascii=False))
 
     async def call(self, name, arguments, progress=None, meta=None):
         try:
@@ -318,6 +365,8 @@ class Gateway:
                 return text_result(self.reference(arguments["path"]))
             if name == "metricbraid_status":
                 return text_result(json.dumps(self.status(), indent=2))
+            if name == "metricbraid_device_draft":
+                return await self.device_draft(arguments.get("providers"))
             if name == "metricbraid_reconnect":
                 provider = self.providers[arguments["provider"]]
                 if provider.parameters is None:
