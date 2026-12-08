@@ -12,6 +12,7 @@ import shlex
 import sys
 
 import anyio
+import deduplication
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 from mcp.server import NotificationOptions, Server
@@ -30,7 +31,10 @@ INSTRUCTIONS = (
     "Check metricbraid_status and disclose unavailable configured sources before analysis; "
     "never silently substitute data. Provider prefixes change tool names only. "
     "Preserve separate routing and measurement confidence, provenance and unresolved "
-    "conflicts; apply the deduplication rules. Nothing here is a diagnostic instrument or medical advice."
+    "conflicts; apply the deduplication rules. Use metricbraid_deduplicate to inspect "
+    "candidate intervals, then apply your explicit event and channel decisions. "
+    "The tool does not verify device declarations, scientific routing or complete-day coverage. "
+    "Nothing here is a diagnostic instrument or medical advice."
 )
 
 
@@ -270,6 +274,14 @@ class Gateway:
         empty = {"type": "object", "properties": {}, "additionalProperties": False}
         return [
             types.Tool(
+                name="metricbraid_deduplicate",
+                description=("Local activity deduplication: inspect buffered candidate pairs first, then collapse "
+                             "an explicit event plan with channel-specific routed observations. Read "
+                             "docs/2026-12-08-deterministic-deduplication.md with metricbraid_reference. "
+                             "No provider requests, file writes, automatic event judgments or daily-total claims."),
+                inputSchema=deduplication.INPUT_SCHEMA,
+                annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False)),
+            types.Tool(
                 name="metricbraid_context",
                 description=("Read the user-selected registry and canonical operating rules before "
                              "analysis; no device detection or file writes."),
@@ -337,6 +349,12 @@ class Gateway:
 
     async def call(self, name, arguments, progress=None, meta=None):
         try:
+            if name == "metricbraid_deduplicate":
+                try:
+                    self.reference("spec/routed-observation.schema.json")
+                    return text_result(json.dumps(deduplication.run(arguments), allow_nan=False))
+                except deduplication.DeduplicationError as error:
+                    return text_result(str(error), error=True)
             if name == "metricbraid_context":
                 try:
                     registry = self.registry()

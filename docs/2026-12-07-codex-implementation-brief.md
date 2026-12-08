@@ -11,6 +11,10 @@ Paste the whole file into Codex, or point it here:
 > Read `docs/2026-12-07-codex-implementation-brief.md` and start on Task 1.
 > Stop at the end of each task for review before starting the next.
 
+**Progress, 2026-12-08:** Tasks 1–5 merged in PRs #30–33 and #35.
+Task 6 is prepared for publication; Tasks 7–9 remain on separate local branches.
+Publication and merging in task order are authorized. Phase 3 remains blocked.
+
 ---
 
 ## Orientation — read before writing anything
@@ -332,6 +336,34 @@ error-prone step auditable. **The model keeps the judgment calls** — whether
 two bouts inside the buffer are genuinely one event — and only the arithmetic
 stops being probabilistic. The schema exists, so there is a contract to code
 against, and the fixtures could grade a function instead of a behaviour.
+
+**Approved clarification, 2026-12-08:** `duplicate_collapsed` also covers
+confirmed duplicate detections between sources, as already required by
+MULTIPLE DEVICES, SAME CLASS. Update the schema description, canonical prose,
+shipped skill and evidence changelog together. This adds no enum or field,
+source-selection rule, confidence grade or scientific claim.
+
+**Local implementation:** [tool contract](2026-12-08-deterministic-deduplication.md),
+`desktop/deduplication.py`, and `metricbraid_deduplicate` in the existing local
+gateway. The CLI uses the unchanged pinned SDK runtime. Source availability,
+device confirmation and scientific routing remain the caller's responsibility.
+
+**Done when:**
+
+- Inspection calculates actual overlap, gap and durations with timezone-aware
+  timestamps and an inclusive 12-minute gap buffer; it makes no event decision.
+- Collapse requires explicit event groups, activity/duration consistency
+  judgments and reasons for nearby bouts kept separate. It prevents transitive
+  over-merging and collapses within-source duplicates before cross-source use.
+- Outputs validate against the existing observation schema, preserve selected
+  values/channels/measurement assessments, reciprocal recorded provenance,
+  metric-specific absorption, and unresolved/preference competitors. All input
+  claims remain auditable; the tool cannot claim complete-day coverage.
+- Offline tests cover the four existing deduplication fixture scenarios plus
+  cross-source detections, boundaries, malformed plans and the gateway/CLI.
+  Shared checks, plugin validation and reproducible bundle checks pass locally.
+- Keep authentication, dependency pins, device configuration and external
+  integrations unchanged. Keep Task 6 local and stop for review.
 
 **Phase 3 — Garmin Personal API.** Blocked on the maintainer reading the
 Supplemental Terms. Do not start. Two traps already identified, which matter

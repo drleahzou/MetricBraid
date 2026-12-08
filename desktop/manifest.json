@@ -30,6 +30,7 @@
   "compatibility": {"platforms": ["darwin"], "runtimes": {"python": ">=3.12,<3.13"}},
   "tools_generated": true,
   "tools": [
+    {"name": "metricbraid_deduplicate", "description": "Inspect activity intervals and apply explicit event/channel decisions locally, preserving provenance."},
     {"name": "metricbraid_context", "description": "Read the configured device registry and canonical operating rules before analysis."},
     {"name": "metricbraid_reference", "description": "Read a bundled evidence dossier, specification, or setup reference."},
     {"name": "metricbraid_device_draft", "description": "Propose unconfirmed device candidates from explicitly requested providers; never write or activate a registry."},

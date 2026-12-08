@@ -1,9 +1,10 @@
 # Packaging and distribution roadmap
 
-**Status: Tasks 1–4 merged in PRs #30–33. Task 5 metadata candidates and explicit
-registry confirmation prepared locally for review. Native Desktop installation
-and real-account verification remain manual. Directory eligibility and portal
-validation remain open in section 7. Task 6 and later remain proposals.**
+**Status, 2026-12-08: Tasks 1–5 merged in PRs #30–33 and #35. Task 6 is
+prepared for publication; Tasks 7–9 remain on separate local branches. Native
+Desktop installation and real-account checks remain manual. Directory
+eligibility and portal validation remain open in section 7. Phase 3 remains
+blocked on Supplemental Terms review.**
 
 MetricBraid works. The problem this document addresses is that the distance
 between "someone hears about it" and "someone gets their first routed answer"
@@ -555,6 +556,15 @@ fixtures grade a function instead of a behaviour. The schema already exists,
 so there is a contract to code against. The model would keep the judgment
 calls — whether two bouts inside the buffer are genuinely one event — while
 the arithmetic stops being probabilistic.
+
+**Task 6 local implementation, 2026-12-08:** a two-step JSON tool first
+inspects intervals, then applies the caller's explicit event/channel plan.
+The [contract and fictional example](2026-12-08-deterministic-deduplication.md)
+document the CLI, gateway, audit output, mutual-overlap safeguard and bounded
+batch size. It does not fetch records or establish complete daily coverage.
+The maintainer approved clarifying `duplicate_collapsed` for confirmed
+duplicates between auto-detected sources; no source-selection or confidence
+rule changed. Task 5 merged in PR #35; Task 6 remains a separate change against main.
 
 **Publish the conformance suite as a trust asset.** Twelve adversarial routing
 cases with stated expected outcomes, a structured grading mode, and recorded
