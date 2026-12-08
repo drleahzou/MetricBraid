@@ -11,6 +11,12 @@ Paste the whole file into Codex, or point it here:
 > Read `docs/2026-12-07-codex-implementation-brief.md` and start on Task 1.
 > Stop at the end of each task for review before starting the next.
 
+**Progress, 2026-12-08:** Tasks 1–4 merged in PRs #30–33. Tasks 5–8 are
+prepared on separate unpublished local branches. Task 9, evidence-contribution
+guidance, is implemented locally for review. The before-and-after README
+example is already on the first screen from Task 3. Phase 3 remains blocked
+on the maintainer's Supplemental Terms review.
+
 ---
 
 ## Orientation — read before writing anything
@@ -294,7 +300,7 @@ the canonical framework, preserves the provider pins/helpers, and passes
 offline gateway/packaging tests plus the shared checks. Document native-host
 and real-account verification limitations. Keep local and stop for review.
 
-## After Task 4 — do not start without approval
+## After Task 4 — each task requires approval
 
 **Task 5 (roadmap 2b) — device detection drafts `devices.yaml`.** Garmin
 exposes `get_devices`, Oura exposes `get_ring_info`. Detection **drafts**, the
@@ -313,6 +319,30 @@ error-prone step auditable. **The model keeps the judgment calls** — whether
 two bouts inside the buffer are genuinely one event — and only the arithmetic
 stops being probabilistic. The schema exists, so there is a contract to code
 against, and the fixtures could grade a function instead of a behaviour.
+
+**Task 9 (roadmap section 5) — make evidence contributions reviewable.**
+Reuse and strengthen `evidence/devices/TEMPLATE.md`; add a dated contribution
+guide with a reviewer checklist, source-status distinctions and local checks.
+Make both discoverable from the evidence index and root/plugin READMEs, and
+generate plugin mirrors from the canonical files.
+
+**Done when:**
+
+- The guide and template capture primary-source access/date/locators,
+  model/generation, firmware when reported, metric/use, sample counts,
+  reference method, conditions, uncertainty, conflicts and explicit gaps.
+- Qualifying validation proposals, manufacturer-led reviewed candidates,
+  pending full-text leads and excluded accuracy sources remain distinct.
+  Drafts are not accepted validation; grades use existing per-metric vocabulary.
+- The reviewer checklist preserves the existing source-quality bar, device
+  applicability and separate routing/measurement axes. Acceptance and rule
+  changes remain explicit maintainer decisions, with review outcomes logged.
+- Canonical and generated links resolve, plugin sync and shared checks pass,
+  and strict plugin validation succeeds locally. No new study, empirical
+  finding, confidence grade, routing rule, registry entry, preset, integration,
+  dependency, authentication or CI change is part of this task.
+- Keep local and stop for review. Provider terms, portal submission and real
+  evidence acceptance remain outside this documentation task.
 
 **Phase 3 — Garmin Personal API.** Blocked on the maintainer reading the
 Supplemental Terms. Do not start. Two traps already identified, which matter

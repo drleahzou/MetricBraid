@@ -1,9 +1,12 @@
 # Packaging and distribution roadmap
 
-**Status: Tasks 1–3 merged in PRs #30–32. Task 4 combined local gateway approved
-and desktop bundle prepared locally for review. Native Desktop installation
+**Status, 2026-12-08: Tasks 1–4 merged in PRs #30–33. Tasks 5–8 are prepared
+on separate unpublished local branches. Task 9 makes evidence contributions
+reviewable and is implemented locally for review. The before-and-after
+README example already leads the page from Task 3. Native Desktop installation
 and real-account verification remain manual. Directory eligibility and portal
-validation remain open in section 7. Task 5 and later remain proposals.**
+validation remain open in section 7. Phase 3 remains blocked on Supplemental
+Terms review.**
 
 MetricBraid works. The problem this document addresses is that the distance
 between "someone hears about it" and "someone gets their first routed answer"
@@ -558,12 +561,12 @@ progressive-disclosure structure already exists in
 `skills/health-data-routing/references/` — the opportunity is to stop
 duplicating it in the always-on file.
 
-**Lead with the before-and-after.** The README is 35 KB and contains, well
-down the page, the single most persuasive thing in the project: the naive
-"12 workouts, 5,840 calories" answer against the routed answer that identifies
-six real sessions, splits the channels and refuses the calorie conclusion.
-That contrast is the product. It belongs on the first screen, and it is the
-obvious thirty-second demo.
+**Lead with the before-and-after — addressed in Task 3.** The fictional
+"12 workouts, 5,840 calories" answer is contrasted with six distinct sessions,
+channel-specific routing and refusal of a calorie conclusion directly below
+the README's opening statement. The original recommendation to move that
+example to the first screen is complete; no duplicate example or additional
+front-page restructuring is needed.
 
 **Let users contribute evidence.** Device dossiers do not transfer between
 devices, so coverage can only grow per device, and the maintainer cannot own
@@ -573,6 +576,15 @@ standard. A contribution template for `evidence/devices/` plus a review
 checklist would let the evidence layer scale with users instead of with
 maintainer hours. Sharing `devices.yaml` presets for common setups would also
 reduce the hardest setup step for the next person with the same hardware.
+
+**Task 9 local implementation, 2026-12-08:** reuse the existing
+[dossier template](../evidence/devices/TEMPLATE.md), strengthen source records,
+and add a [contribution guide and reviewer checklist](../evidence/2026-12-08-contribution-guide.md).
+The guide retains the existing validation bar and separates proposed findings,
+reviewed candidates, pending full-text leads and excluded accuracy sources.
+It accepts no evidence or confidence upgrade by itself. Existing commented
+presets remain inactive and unchanged; new presets or registry changes need
+separate scope rather than being bundled with a dossier contribution.
 
 **Plan for the failure mode of success.** Easier installation means people
 will arrive with unconfigured registries and medical questions. The safety
