@@ -11,6 +11,11 @@ Paste the whole file into Codex, or point it here:
 > Read `docs/2026-12-07-codex-implementation-brief.md` and start on Task 1.
 > Stop at the end of each task for review before starting the next.
 
+**Progress, 2026-12-08:** Tasks 1–4 merged in PRs #30–33. Tasks 5 and 6
+are prepared on separate unpublished local branches. Task 7 below is the
+next unblocked roadmap item and is prepared locally for review.
+Phase 3 remains blocked on the maintainer's Supplemental Terms review.
+
 ---
 
 ## Orientation — read before writing anything
@@ -294,7 +299,7 @@ the canonical framework, preserves the provider pins/helpers, and passes
 offline gateway/packaging tests plus the shared checks. Document native-host
 and real-account verification limitations. Keep local and stop for review.
 
-## After Task 4 — do not start without approval
+## After Task 4 — each task requires approval
 
 **Task 5 (roadmap 2b) — device detection drafts `devices.yaml`.** Garmin
 exposes `get_devices`, Oura exposes `get_ring_info`. Detection **drafts**, the
@@ -313,6 +318,24 @@ error-prone step auditable. **The model keeps the judgment calls** — whether
 two bouts inside the buffer are genuinely one event — and only the arithmetic
 stops being probabilistic. The schema exists, so there is a contract to code
 against, and the fixtures could grade a function instead of a behaviour.
+
+**Task 7 (roadmap section 5) — surface the conformance suite.** Make the
+existing routing cases and self-test discoverable from the root and plugin
+READMEs. Reuse the existing fixture guide and runners; this is documentation
+visibility work, not a new evaluation engine or fresh model benchmark.
+
+**Done when:**
+
+- Both entry points link prominently to the 12-case suite and its checks.
+- Offline checks have exact runnable commands and are labeled as fixture/
+  grader validation, never proof of AI behavior or installation readiness.
+- Structured model evaluation, manual prose review and actual host setup
+  verification are distinguished, with login, cost and checkout requirements.
+- Historical results include their date, method and single-sample limits;
+  no old score is presented as a fresh run of the current checkout.
+- Shared checks, internal links and strict plugin validation pass locally.
+  Keep routing, evidence grades, authentication, dependencies, CI and external
+  metadata unchanged. Keep local and stop for review.
 
 **Phase 3 — Garmin Personal API.** Blocked on the maintainer reading the
 Supplemental Terms. Do not start. Two traps already identified, which matter

@@ -1,9 +1,11 @@
 # Packaging and distribution roadmap
 
-**Status: Tasks 1–3 merged in PRs #30–32. Task 4 combined local gateway approved
-and desktop bundle prepared locally for review. Native Desktop installation
-and real-account verification remain manual. Directory eligibility and portal
-validation remain open in section 7. Task 5 and later remain proposals.**
+**Status, 2026-12-08: Tasks 1–4 merged in PRs #30–33. Tasks 5 and 6 are
+prepared on separate unpublished local branches. Task 7 surfaces the existing
+conformance suite and is prepared locally for review. Native Desktop
+installation and real-account verification remain manual. Directory
+eligibility and portal validation remain open in section 7. Phase 3 remains
+blocked on Supplemental Terms review.**
 
 MetricBraid works. The problem this document addresses is that the distance
 between "someone hears about it" and "someone gets their first routed answer"
@@ -547,6 +549,15 @@ and expose a self-test users can run against their own installation to confirm
 their setup routes correctly. A framework that can demonstrate it routes
 correctly is far easier to trust than one that asserts it, and this is already
 built — it just is not visible.
+
+**Task 7 local scope, 2026-12-08:** surface the existing suite in both READMEs
+and add a [quick check guide](../fixtures/README.md#check-your-checkout).
+Offline self-tests validate the fixture/grader machinery. Actual model
+adherence needs a separate model run and prose review; host setup needs its
+own verification prompt. The historical 24/24 routing result is dated and
+qualified, never represented as a fresh benchmark or clinical validation.
+No new runner, model call, integration, release or remote publication is part
+of this documentation task.
 
 **Cut the always-on context cost.** `CLAUDE.md` is 49 KB; `SKILL.md` is
 28.8 KB and already a condensed form of the same rules. For the plugin route
