@@ -41,11 +41,17 @@ Ask:
 > infer devices or connect unselected providers. Distinguish MCP readiness
 > from account authorization and data availability.
 
-The four `metricbraid_` tools should be available even when a selected
+The six `metricbraid_` tools should be available even when a selected
 provider cannot launch. Provider startup can continue in the background; the
 gateway announces tool-list changes when discovery completes. A provider that
 exits becomes unavailable without waiting for a failed tool call. A transport
 reported as ready does not prove the provider account can return records.
+
+For activity records, `metricbraid_deduplicate` performs local interval
+arithmetic and applies explicit event/channel decisions. Read the
+[deduplication contract](2026-12-08-deterministic-deduplication.md) before use.
+It never fetches records, chooses scientific routing, or establishes complete
+daily coverage.
 
 For a first question, paste the **fictional partial food log** from the
 [README example](../README.md#try-a-pasted-observation--no-wearable-account-required),
@@ -56,19 +62,36 @@ then ask:
 > establish? Preserve provenance and capture-method reliability. Do not
 > connect live services or treat this as my health history.
 
-## 3. Declare your actual devices before wearable analysis
+## 3. Review and confirm a device draft before wearable analysis
 
-Use `metricbraid_reference` to read `devices.example.yaml`. Save a private copy
-as `devices.yaml`, declare only your actual hardware and capabilities, sensor
-placement, external monitors worn for each activity, and optional tiebreaks.
-Keep the included known-defect guidance. Confirm the registry yourself, then
-select its absolute path in the extension's **Your device registry** setting.
-Apply settings and reconnect/reload the extension as the host requires.
+If you want metadata discovery, first finish step 4 for only the providers you
+use, then return here. No health observations are needed. Ask:
 
-The gateway reads only that selected registry; it never writes it, detects
-hardware, or treats the bundled template as your active configuration. If the
-file is absent, unreadable, or unconfirmed, the agent must ask before routing
-wearable records. Self-reported intake alone needs no wearable declarations.
+> Draft device candidates using `metricbraid_device_draft` for only the
+> providers I explicitly select. Treat every candidate as unconfirmed. Ask
+> which hardware I currently use and confirm capabilities, sensor placement,
+> external monitors and preferences. Show the exact registry diff and wait
+> for my explicit confirmation. Never analyse or route from the draft.
+
+The tool accepts `providers` as a list containing `oura`, `garmin`, or both.
+It calls only the selected providers' hardware metadata tools and never
+enables a source. Retired devices and multiple rings remain candidates, not
+automatic choices. Empty, unavailable or unrecognized metadata requires a
+manual interview; local-only users can start manually without authentication.
+It does not infer capability classes, sensor placement, monitor use or accuracy.
+
+Use `metricbraid_reference` to read `devices.example.yaml` for a new registry.
+Review/correct the proposed entries and the exact diff against your existing
+private registry. Preserve its IDs, known defects, monitors and preferences
+unless you explicitly approve changing them. Do not copy the incomplete
+candidate snippet over the whole file. A correction needs a new review.
+
+Only after confirming the completed proposal, save the reviewed changes to
+your private `devices.yaml` and select its absolute path in **Your device
+registry**. Apply settings and reconnect/reload as the host requires. The
+gateway never writes or activates a registry, and metadata never establishes
+current use without your confirmation. Missing or unconfirmed input must be
+resolved before wearable analysis. Food logs alone need no wearable declaration.
 
 ## 4. Optional: connect a provider
 

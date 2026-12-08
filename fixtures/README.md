@@ -15,6 +15,15 @@ modes: [Mode A](#running-them--mode-a-structured) grades the routing decision
 deterministically and is scripted, and [Mode B](#running-them--mode-b-prose)
 grades the prose a person actually reads and is still done by hand.
 
+Task 6 also supplies [offline function tests](../desktop/test_deduplication.py)
+for the deterministic arithmetic/provenance part of four existing cases:
+recorded/detected absorption, recorded channel splits, shifted within-source
+duplicates and close separate bouts. These compare the output contract with
+the fixture expectations; event and routing judgments remain explicitly
+supplied test inputs. They do not replace either model evaluation mode.
+See the [local tool contract](../docs/2026-12-08-deterministic-deduplication.md)
+for the CLI, gateway interface and limits.
+
 ## Check your checkout
 
 Start with these **free, offline checks** from the repository root. They need

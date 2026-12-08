@@ -32,10 +32,19 @@ Codex reads the repository's `AGENTS.md` at the start of each new session.
 Send:
 
 > Set up MetricBraid in this project. Do not analyse health data yet. Ask me
-> which devices and data sources I use, then update `devices.yaml` with only
-> my actual hardware and explain any remaining setup step.
+> which data sources I want to use. For selected, connected providers, read
+> hardware metadata only and show unconfirmed device candidates. Otherwise
+> use a manual interview. Ask me to confirm current hardware, capabilities,
+> sensor placement, external monitors and preferences. Show the exact
+> `devices.yaml` diff and wait for my confirmation before writing it. Never
+> route from a draft or infer devices from examples or available servers.
 
 The safe template starts with no active devices or tiebreak preferences.
+Follow the [shared confirmation workflow](../SETUP.md#1-configure-your-devices-required).
+If first-time authentication is needed for metadata discovery, complete only
+the selected provider in step 4, then return to the draft. Manual and local
+setup require no live connection. A corrected proposal needs confirmation
+again before the agent applies it.
 
 ## 4. Connect data or provide files
 

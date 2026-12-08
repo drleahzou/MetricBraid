@@ -153,7 +153,7 @@
     },
     "disposition": {
       "enum": ["absorbed", "duplicate_collapsed", "superseded_by_channel"],
-      "description": "absorbed: an auto-detected record folded into the recorded one for the same event. duplicate_collapsed: a near-identical record from the same source. superseded_by_channel: the record still owns another channel of the same event."
+      "description": "absorbed: an auto-detected record folded into the recorded one for the same event. duplicate_collapsed: a confirmed duplicate of the same event within one source, or between auto-detected sources. superseded_by_channel: the record still owns another channel of the same event."
     }
   }
 }
