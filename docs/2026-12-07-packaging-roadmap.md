@@ -1,9 +1,9 @@
 # Packaging and distribution roadmap
 
-**Status: Tasks 1–3 merged in PRs #30–32. Task 4 combined local gateway approved
-and desktop bundle prepared locally for review. Native Desktop installation
+**Status: Tasks 1–4 merged in PRs #30–33. Task 5 metadata candidates and explicit
+registry confirmation prepared locally for review. Native Desktop installation
 and real-account verification remain manual. Directory eligibility and portal
-validation remain open in section 7. Task 5 and later remain proposals.**
+validation remain open in section 7. Task 6 and later remain proposals.**
 
 MetricBraid works. The problem this document addresses is that the distance
 between "someone hears about it" and "someone gets their first routed answer"
@@ -478,6 +478,23 @@ the interview, never a replacement for the user's declaration.
 
 *Effort: medium. Cost: $0. Risk: medium — needs care not to let detection
 become silent inference.*
+
+**Task 5 local implementation, approved 2026-12-08:** setup offers only the
+selected providers' hardware metadata and otherwise uses a manual interview.
+The desktop gateway's read-only draft tool retains candidate identities, omits
+serial/account identifiers and leaves capabilities and sensor placement
+unresolved. It does not write a registry. All setup paths require review of
+current use and declarations, then explicit confirmation of the exact diff;
+changed proposals need confirmation again. Existing IDs, known defects and
+preferences are preserved. No routing, authentication or pin changes.
+
+Verified against the pinned sources: Garmin's
+[`get_devices`](https://github.com/Taxuspt/garmin_mcp/blob/a2ca5fcac34524b83814fe2fcf3d479f8a75983f/src/garmin_mcp/devices.py)
+returns a curated JSON device list (also wrapped by FastMCP); Oura's
+[`oura-ring-mcp` 0.1.4](https://www.npmjs.com/package/oura-ring-mcp/v/0.1.4)
+formats `get_ring_info` as Markdown hardware sections. Neither response proves
+current wear, capability classes or sensor use. These are candidate inputs,
+never active routing configuration.
 
 ### Phase 3 — Only if the Garmin terms permit
 

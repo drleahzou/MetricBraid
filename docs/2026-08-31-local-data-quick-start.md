@@ -54,6 +54,10 @@ Symptoms, diagnoses and medication decisions require a clinician.
 Replace the fictional example with a small CSV, JSON, screenshot, provider
 export, or structured observation. For wearable data, first tell the agent
 which devices actually produced it and have it configure `devices.yaml`.
+Use a manual draft for local-only data, review the exact proposed diff, and
+confirm it explicitly before it is saved. No live discovery is needed; an
+unconfirmed proposal never becomes routing input. Existing configuration and
+known defects must be preserved unless you approve their change.
 
 List only the hardware that produced the observations. Include sensor
 placement and any external heart-rate monitor when relevant. Leave a tiebreak
