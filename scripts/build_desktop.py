@@ -36,7 +36,7 @@ def bundle_files(root=ROOT):
             raise ValueError("Bundle inputs must be ordinary files inside the checkout")
         files[destination] = path.read_bytes()
 
-    for name in ("gateway.py", "manifest.json", "pyproject.toml"):
+    for name in ("gateway.py", "deduplication.py", "manifest.json", "pyproject.toml"):
         add(f"desktop/{name}", name)
     add("LICENSE", "LICENSE")
     add(".mcp.json", "providers.json")
@@ -57,7 +57,8 @@ def bundle_files(root=ROOT):
             raise ValueError("Build only with the empty canonical device registry; keep personal configuration private")
     add("devices.yaml", "framework/devices.example.yaml")
     for name in ("CLAUDE.md", "SETUP.md", "README.md", "food-log.example.csv",
-                 "docs/2026-12-07-claude-desktop-quick-start.md"):
+                 "docs/2026-12-07-claude-desktop-quick-start.md",
+                 "docs/2026-12-08-deterministic-deduplication.md"):
         add(name, f"framework/{name}")
     # Only tracked spec/evidence files, never data/, exports/, credentials,
     # caches, or untracked material. No dependency or runtime cache is shipped.

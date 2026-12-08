@@ -14,7 +14,7 @@ import shutil
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 import zipfile
 
 from mcp import ClientSession, StdioServerParameters, types
@@ -158,7 +158,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         result = await instance.call("metricbraid_context", {})
         self.assertIn("No device registry configured", result.content[0].text)
         self.assertIn("## SAFETY BOUNDARY", result.content[0].text)
-        self.assertEqual(len(instance.local_tools()), 4)
+        self.assertEqual(len(instance.local_tools()), 5)
         result = await instance.call("metricbraid_reconnect", {"provider": "oura"})
         self.assertTrue(result.isError)
         self.assertTrue(all(provider.task is None for provider in instance.providers.values()))
@@ -173,6 +173,25 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         result = await instance.call("metricbraid_context", {})
         self.assertIn("Registry unavailable", result.content[0].text)
         self.assertIn("Do not route wearable data", result.content[0].text)
+
+    async def test_deduplication_is_local_with_selected_providers_and_rejects_invalid_plans(self):
+        instance = await self.connected({name: self.parameters() for name in ("oura", "garmin")})
+        for provider in instance.providers.values():
+            provider.session.call_tool = AsyncMock(side_effect=AssertionError("No provider call expected"))
+        document = (REPO / "docs/2026-12-08-deterministic-deduplication.md").read_text()
+        payload = json.loads(document.split("```json\n")[1].split("\n```")[0])
+        result = await instance.call("metricbraid_deduplicate", payload)
+        self.assertFalse(result.isError)
+        self.assertEqual(json.loads(result.content[0].text)["event_count"], 1)
+        payload["groups"][0]["observations"][0]["value"] = 999
+        result = await instance.call("metricbraid_deduplicate", payload)
+        self.assertTrue(result.isError)
+        self.assertNotIn("999", result.content[0].text)
+        for provider in instance.providers.values():
+            provider.session.call_tool.assert_not_awaited()
+        (self.root / "framework/spec/routed-observation.schema.json").write_text("{}")
+        result = await instance.call("metricbraid_deduplicate", {"mode": "inspect", "records": payload["records"]})
+        self.assertTrue(result.isError)
 
     async def test_reference_traversal_and_changed_content_are_rejected(self):
         instance = await self.connected()
@@ -320,7 +339,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                     await client.list_tools()  # bind before the optional provider is ready
                     await asyncio.wait_for(instance.providers["oura"].ready.wait(), 10)
                     await asyncio.wait_for(changed.wait(), 10)
-                    self.assertEqual(len((await client.list_tools()).tools), 8)
+                    self.assertEqual(len((await client.list_tools()).tools), 9)
                     result = await client.call_tool("oura__echo", {"value": 9})
                     self.assertEqual(result.structuredContent["value"], 9)
                     result = await client.call_tool("oura__echo", {"value": "invalid"})
@@ -367,7 +386,19 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                     initialized = await client.initialize()
                     self.assertIn("metricbraid_context", initialized.instructions)
                     tools = await client.list_tools()
-                    self.assertEqual(len(tools.tools), 4)
+                    self.assertEqual(len(tools.tools), 5)
+                    document = (REPO / "docs/2026-12-08-deterministic-deduplication.md").read_text()
+                    payload = json.loads(document.split("```json\n")[1].split("\n```")[0])
+                    result = await client.call_tool("metricbraid_deduplicate", {"mode": "inspect", "records": payload["records"]})
+                    self.assertFalse(result.isError)
+                    self.assertEqual(len(json.loads(result.content[0].text)["candidate_pairs"]), 1)
+                    result = await client.call_tool("metricbraid_deduplicate", payload)
+                    self.assertFalse(result.isError)
+                    self.assertEqual(json.loads(result.content[0].text)["event_count"], 1)
+                    payload["groups"][0]["observations"][0]["value"] = 999
+                    result = await client.call_tool("metricbraid_deduplicate", payload)
+                    self.assertTrue(result.isError)
+                    self.assertNotIn("999", result.content[0].text)
                     result = await client.call_tool("metricbraid_reference", {"path": "CLAUDE.md"})
                     self.assertEqual(result.content[0].text, (REPO / "CLAUDE.md").read_text())
                     result = await client.call_tool("metricbraid_reference", {"path": "../manifest.json"})

@@ -3,6 +3,29 @@
 Every accepted change to the routing model lands here — including quarterly
 reviews that conclude "no change".
 
+## 2026-12-08 — Clarify duplicate-detection provenance and implement local arithmetic
+
+The maintainer approved extending the description of `duplicate_collapsed`
+to confirmed same-event duplicates between auto-detected sources as well as
+within one source. The existing MULTIPLE DEVICES, SAME CLASS rule already
+requires these detections to be deduplicated; this closes a provenance-contract
+gap rather than establishing a new source hierarchy. Qualified Rule C's
+sole-detector explanation to avoid contradicting that existing rule. Canonical
+prose, the observation guide/schema and shipped skill agree; plugin mirrors
+are regenerated. Fields, types and enum members remain unchanged; no migration
+or new scientific evidence is involved.
+
+Task 6 adds a local interval/provenance tool through the gateway and CLI.
+The caller retains same-event, activity/duration, source/channel and evidence
+judgments. The tool preserves measured values and confidence, within-source
+collapse, metric-specific absorption, reciprocal recorded provenance and
+unresolved/preference competitors. Candidate claims remain auditable and
+complete-day coverage is never inferred. Offline tests exercise four existing
+routing-fixture contracts and additional boundary/provenance cases; they do
+not replace model behavior evaluation or real-account/native-host checks.
+Authentication, dependency pins, provider commands and actual device settings
+remain unchanged. Implementation is local for review; no release is created.
+
 ## 2026-12-07 — Prepare v0.3.0: assessment and running planning
 
 The plugin manifest advances from `0.2.3` to `0.3.0` for the new proportional

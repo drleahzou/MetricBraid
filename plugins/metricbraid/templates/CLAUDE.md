@@ -177,9 +177,9 @@ a record of it.
   `manual`); a user-confirmed auto-detection is still Rule C. What
   disqualifies a record from Rule C is an overlapping recorded session
   (Rule B), not the value in its `source` field.
-- **Routing basis: `structural`** — logically forced. Sole detector, no
-  competing record, so no accuracy contest is needed and deduplication never
-  fires across sources.
+- **Routing basis: `structural`** in the sole-detector case — logically
+  forced, with no competing record or accuracy contest. If several sources
+  detected the same bout, apply MULTIPLE DEVICES, SAME CLASS below.
 - **Measurement confidence: `moderate` for steps and active minutes.**
   Consumer step counts run ~9% low on average and free-living accuracy is
   materially worse than lab. Present daily totals as trends against the user's
@@ -359,7 +359,10 @@ band, a strap and a watch both recording).
    `user_preference`. If it is unset, **the observation is `unresolved`:
    report both with provenance.** Do not pick silently, and never average.
 3. **`auto_detected` on both** → whichever detected the bout owns it (Rule C).
-   If both detected the same bout, deduplicate; do not sum.
+   If both detected the same bout, deduplicate; do not sum. Retain the
+   collapsed detection in `merged_from` as `duplicate_collapsed`. This
+   disposition also covers confirmed duplicates between auto-detected
+   sources; it does not select a winning source or establish accuracy.
 
 **Tiebreaks are user preference, not evidence** — no qualifying independent
 comparison establishing a general ordering for passive signals has been

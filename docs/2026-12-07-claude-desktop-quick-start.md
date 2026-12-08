@@ -41,11 +41,17 @@ Ask:
 > infer devices or connect unselected providers. Distinguish MCP readiness
 > from account authorization and data availability.
 
-The four `metricbraid_` tools should be available even when a selected
+The five `metricbraid_` tools should be available even when a selected
 provider cannot launch. Provider startup can continue in the background; the
 gateway announces tool-list changes when discovery completes. A provider that
 exits becomes unavailable without waiting for a failed tool call. A transport
 reported as ready does not prove the provider account can return records.
+
+For activity records, `metricbraid_deduplicate` performs local interval
+arithmetic and applies explicit event/channel decisions. Read the
+[deduplication contract](2026-12-08-deterministic-deduplication.md) before use.
+It never fetches records, chooses scientific routing, or establishes complete
+daily coverage.
 
 For a first question, paste the **fictional partial food log** from the
 [README example](../README.md#try-a-pasted-observation--no-wearable-account-required),
