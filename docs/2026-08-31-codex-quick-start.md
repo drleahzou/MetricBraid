@@ -26,6 +26,9 @@ codex
 ```
 
 Codex reads the repository's `AGENTS.md` at the start of each new session.
+For analysis it reads `devices.yaml`, the `CLAUDE.md` entry file, and the entire
+`spec/2026-12-08-routing-framework.md` reference. If that reference is missing,
+analysis stops. Ordinary repository maintenance does not require loading it.
 
 ## 3. Configure your devices
 

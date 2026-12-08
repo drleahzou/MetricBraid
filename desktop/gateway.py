@@ -19,9 +19,12 @@ from mcp.server.stdio import stdio_server
 from mcp.shared.exceptions import McpError
 
 ROOT = Path(__file__).resolve().parent
+FRAMEWORK = "spec/2026-12-08-routing-framework.md"
 INSTRUCTIONS = (
     "Before analysing observations, call metricbraid_context to read the configured "
-    "device registry and canonical MetricBraid rules. Read relevant dossiers with "
+    "device registry, entry file and complete canonical MetricBraid framework. "
+    "If that full reference is unavailable, stop analysis; never route from the entry file alone. "
+    "Read relevant dossiers with "
     "metricbraid_reference. Hardware must be user-declared, never inferred from tools. "
     "Check metricbraid_status and disclose unavailable configured sources before analysis; "
     "never silently substitute data. Provider prefixes change tool names only. "
@@ -295,7 +298,10 @@ class Gateway:
                     registry = self.registry()
                 except ValueError as error:
                     registry = f"Registry unavailable: {error}. Do not route wearable data."
-                return text_result(registry + "\n\n# Canonical operating rules\n\n" + self.reference("CLAUDE.md"))
+                entry = self.reference("CLAUDE.md")
+                framework = self.reference(FRAMEWORK)
+                return text_result(registry + "\n\n# Project entry file\n\n" + entry
+                                   + "\n\n# Complete canonical operating rules\n\n" + framework)
             if name == "metricbraid_reference":
                 return text_result(self.reference(arguments["path"]))
             if name == "metricbraid_status":

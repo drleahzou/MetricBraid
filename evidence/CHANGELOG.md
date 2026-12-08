@@ -3,6 +3,31 @@
 Every accepted change to the routing model lands here — including quarterly
 reviews that conclude "no change".
 
+## 2026-12-08 — Preserve full rules behind a smaller project entry file
+
+The maintainer approved Task 8's conservative loading split. The main-branch
+framework moves from `CLAUDE.md` to
+`spec/2026-12-08-routing-framework.md`, preserving its complete text apart from
+relative-link adjustments. The entry file retains safety gates and section
+anchors and requires reading the entire matching local reference before any
+analysis. Missing references block analysis; summaries and remote versions
+are not fallbacks. No scientific rule, source ordering, confidence grade,
+observation-contract field or evidence claim changes.
+
+Plugin project templates and skill references are generated from the full
+canonical file. Init preserves existing files and requires a matching readable
+companion. The gateway returns the entire reference, and tool-disabled routing
+and assessment runners explicitly append it before model calls. Offline
+regressions check these loading boundaries and isolated project assets; they
+do not establish native installer behavior or fresh model adherence.
+
+The default `CLAUDE.md` shrinks from 49,545 to 6,610 bytes, about 87%. Analysis
+still needs the full rules; the plugin skill now also requires the complete
+reference. Codex already loaded the framework only for analysis. No token,
+latency or behavior improvement is claimed. Authentication, exact dependencies,
+provider commands and actual device settings remain unchanged. Tasks 5–7
+remain on separate local branches; no release or remote publication is made.
+
 ## 2026-12-07 — Prepare v0.3.0: assessment and running planning
 
 The plugin manifest advances from `0.2.3` to `0.3.0` for the new proportional

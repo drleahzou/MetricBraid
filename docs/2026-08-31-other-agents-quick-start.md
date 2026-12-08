@@ -17,8 +17,11 @@ cd MetricBraid
 ## 2. Open the repository
 
 Open the cloned folder in your agent. If the agent supports persistent project
-instructions, point it to `CLAUDE.md` as the canonical MetricBraid operating
-specification. The filename is platform-specific; the routing model is not.
+instructions, point it to `CLAUDE.md` as the MetricBraid entry file. Before any
+analysis it requires the entire `spec/2026-12-08-routing-framework.md` operating
+specification. Stop analysis if the reference cannot be read; a section link
+or summary does not replace it. The filename is platform-specific; the routing
+model is not.
 
 ## 3. Configure your devices
 
@@ -32,9 +35,10 @@ Give the agent this setup prompt:
 If your agent does not retain project instructions, include this shorter
 instruction at the start of future health-data sessions:
 
-> Apply the MetricBraid rules in `CLAUDE.md` before analysing these sensor
-> observations. Read `devices.yaml` first and keep provenance and unresolved
-> conflicts visible.
+> Read `devices.yaml`, then `CLAUDE.md` and the entire
+> `spec/2026-12-08-routing-framework.md` before analysing these sensor
+> observations. Stop if the full reference is unavailable. Keep provenance
+> and unresolved conflicts visible.
 
 ## 4. Connect data or provide files
 

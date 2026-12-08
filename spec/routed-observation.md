@@ -1,7 +1,7 @@
 # The routed observation
 
 The canonical internal representation of one metric after arbitration. It is
-the contract between the routing rules in [`CLAUDE.md`](../CLAUDE.md) and
+the contract between the routing rules loaded through [`CLAUDE.md`](../CLAUDE.md) and
 anything that reports a number to a person.
 
 Machine-readable form: [`routed-observation.schema.json`](routed-observation.schema.json).

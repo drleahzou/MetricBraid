@@ -26,6 +26,11 @@ Run init inside the project where you want to use MetricBraid.
 
 ## 3. Configure your devices
 
+Init installs the `CLAUDE.md` entry file and its matching
+`spec/2026-12-08-routing-framework.md` companion. The entire companion is
+required before analysis. Missing or conflicting copies block analysis until
+resolved; existing project files are never silently replaced.
+
 Answer the setup interview with only the devices you actually wear. It will
 create or safely merge the routing instructions, build `devices.yaml`, and
 install the setup guide and Oura helper without silently overwriting existing

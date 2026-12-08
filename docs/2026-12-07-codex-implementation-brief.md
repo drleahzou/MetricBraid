@@ -11,14 +11,20 @@ Paste the whole file into Codex, or point it here:
 > Read `docs/2026-12-07-codex-implementation-brief.md` and start on Task 1.
 > Stop at the end of each task for review before starting the next.
 
+**Progress, 2026-12-08:** Tasks 1–4 merged in PRs #30–33. Tasks 5–7 are
+prepared on separate unpublished local branches. Task 8's conservative
+framework-loading split is approved and implemented locally for review.
+Phase 3 remains blocked on the maintainer's Supplemental Terms review.
+
 ---
 
 ## Orientation — read before writing anything
 
 1. [`AGENTS.md`](../AGENTS.md) — your operating instructions in this repo.
-2. [`CLAUDE.md`](../CLAUDE.md) — the canonical framework specification despite
-   the platform-specific filename. Task 1 may update its bundled-integration
-   authentication guidance only; do not change the routing specification.
+2. [`CLAUDE.md`](../CLAUDE.md) — the project entry file — then the entire
+   [canonical framework](../spec/2026-12-08-routing-framework.md).
+   Task 1 may update bundled-integration authentication guidance only;
+   Task 8 relocates the full framework without changing its rules.
    Several constraints below only make sense once you have read it.
 3. [`2026-12-07-packaging-roadmap.md`](2026-12-07-packaging-roadmap.md) —
    sections 1, 4 and 7 in particular.
@@ -294,7 +300,7 @@ the canonical framework, preserves the provider pins/helpers, and passes
 offline gateway/packaging tests plus the shared checks. Document native-host
 and real-account verification limitations. Keep local and stop for review.
 
-## After Task 4 — do not start without approval
+## After Task 4 — each task requires approval
 
 **Task 5 (roadmap 2b) — device detection drafts `devices.yaml`.** Garmin
 exposes `get_devices`, Oura exposes `get_ring_info`. Detection **drafts**, the
@@ -313,6 +319,35 @@ error-prone step auditable. **The model keeps the judgment calls** — whether
 two bouts inside the buffer are genuinely one event — and only the arithmetic
 stops being probabilistic. The schema exists, so there is a contract to code
 against, and the fixtures could grade a function instead of a behaviour.
+
+**Task 8 (roadmap section 5) — reduce default project context.** The
+maintainer approved a conservative split on 2026-12-08: keep a small
+`CLAUDE.md` entry file with safety gates and existing section anchors; move
+the full rules to `spec/2026-12-08-routing-framework.md`. Every analysis must
+read the entire matching local reference, including plugin and pasted-data
+routes. Do not selectively omit rules or silently fetch another version.
+
+This reduces default Claude Code project context. Codex already loads the
+framework only for analysis, not ordinary repository maintenance. Full
+analysis context is not reduced; the plugin still has its entry skill plus
+the complete reference. No token, latency or adherence gain is claimed.
+
+**Done when:**
+
+- The complete main-branch framework is preserved, with only necessary
+  relative-link adjustments. No routing rule, confidence grade, evidence
+  claim, authentication behavior, dependency or device setting changes.
+- The entry file is under 8 KB, retains safety gates and existing section
+  anchors, and requires the entire reference or stops analysis.
+- Plugin generation ships both the standalone project's companion template
+  and the skill's local reference. Init preserves existing files and blocks
+  incomplete/conflicting installs rather than activating a partial rule set.
+- The gateway supplies the full reference in `metricbraid_context` and fails
+  if it is missing/changed. Tool-disabled routing and assessment evaluations
+  receive full matching instructions before any model call.
+- Local loading/install-isolation tests, shared checks, internal links,
+  strict plugin validation and reproducible bundle checks pass. Document
+  native-host and fresh model-evaluation limits. Keep local and stop for review.
 
 **Phase 3 — Garmin Personal API.** Blocked on the maintainer reading the
 Supplemental Terms. Do not start. Two traps already identified, which matter

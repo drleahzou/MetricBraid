@@ -12,8 +12,8 @@ already opened this repository, go straight to the example. Otherwise:
 
 - **Codex or another file-reading agent:** run
   `git clone https://github.com/drleahzou/MetricBraid.git` and open the
-  `MetricBraid` folder in your agent. `CLAUDE.md` is the canonical operating
-  specification despite its name.
+  `MetricBraid` folder in your agent. `CLAUDE.md` requires the complete
+  `spec/2026-12-08-routing-framework.md` before analysis, including pasted data.
 - **Claude Code plugin:** follow steps 1–2 in the
   [Claude Code quick start](2026-08-31-claude-code-quick-start.md#1-install).
   When `/metricbraid:metricbraid-init` asks which sources to use, select

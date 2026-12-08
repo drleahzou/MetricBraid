@@ -1,9 +1,11 @@
 # Packaging and distribution roadmap
 
-**Status: Tasks 1–3 merged in PRs #30–32. Task 4 combined local gateway approved
-and desktop bundle prepared locally for review. Native Desktop installation
+**Status, 2026-12-08: Tasks 1–4 merged in PRs #30–33. Tasks 5–7 are prepared
+on separate unpublished local branches. Task 8's conservative context split
+is approved and implemented locally for review. Native Desktop installation
 and real-account verification remain manual. Directory eligibility and portal
-validation remain open in section 7. Task 5 and later remain proposals.**
+validation remain open in section 7. Phase 3 remains blocked on Supplemental
+Terms review.**
 
 MetricBraid works. The problem this document addresses is that the distance
 between "someone hears about it" and "someone gets their first routed answer"
@@ -548,15 +550,23 @@ their setup routes correctly. A framework that can demonstrate it routes
 correctly is far easier to trust than one that asserts it, and this is already
 built — it just is not visible.
 
-**Cut the always-on context cost.** `CLAUDE.md` is 49 KB; `SKILL.md` is
-28.8 KB and already a condensed form of the same rules. For the plugin route
-the skill carries the load, but the cloned and Codex routes load the full 49 KB
-on every session, which competes with the sensor payloads for context and taxes
-every query. Models also follow short instructions more reliably than long
-ones, so this is plausibly an adherence improvement as well as a cost one. The
-progressive-disclosure structure already exists in
-`skills/health-data-routing/references/` — the opportunity is to stop
-duplicating it in the always-on file.
+**Cut the default project context cost — Task 8.** Before this task,
+`CLAUDE.md` was 49,545 bytes and the plugin skill was 28,820 bytes. The earlier
+claim that Codex loaded the full framework on every session was too broad:
+its `AGENTS.md` already limits loading to analysis. The benefit here is the
+smaller project entry file where `CLAUDE.md` is loaded automatically, not a
+measured reduction in full-analysis context or a proven adherence improvement.
+
+**Approved 2026-12-08:** keep the entry file and safety gates, and move the
+complete rules to [one canonical reference](../spec/2026-12-08-routing-framework.md).
+Analysis still reads the reference in full. Plugin setup installs both files
+without overwriting existing work, the gateway returns the entire framework,
+and tool-disabled fixture runners explicitly append it. Missing or changed
+required references block analysis rather than silently falling back.
+Packaged copies are generated from that canonical file. The condensed plugin
+skill remains, so plugin analysis also incurs the full reference's context;
+this conservative split claims no analysis-token or model-quality gain.
+Native host loading and fresh model adherence remain separate verification.
 
 **Lead with the before-and-after.** The README is 35 KB and contains, well
 down the page, the single most persuasive thing in the project: the naive

@@ -28,8 +28,10 @@ ordinary repository maintenance.
 ## Analysis requests
 
 1. Read `devices.yaml` first.
-2. Read `CLAUDE.md` as MetricBraid's canonical operating specification despite
-   its platform-specific filename. Follow its routing, arbitration,
+2. Read `CLAUDE.md`, then the entire canonical operating specification at
+   `spec/2026-12-08-routing-framework.md` before any analysis. If the full
+   reference is unavailable, stop rather than routing from the entry file.
+   Follow its routing, arbitration,
    deduplication, confidence, provenance, evidence, and reporting rules.
 3. Read only the relevant material under `spec/` and `evidence/` for the
    question being answered.

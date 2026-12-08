@@ -47,6 +47,11 @@ gateway announces tool-list changes when discovery completes. A provider that
 exits becomes unavailable without waiting for a failed tool call. A transport
 reported as ready does not prove the provider account can return records.
 
+`metricbraid_context` returns the entry file **and the entire canonical routing
+framework** from `spec/2026-12-08-routing-framework.md`. Read both before
+analysis. A missing or changed bundled reference makes the call fail; reading
+only the small `CLAUDE.md` through `metricbraid_reference` is insufficient.
+
 For a first question, paste the **fictional partial food log** from the
 [README example](../README.md#try-a-pasted-observation--no-wearable-account-required),
 then ask:
