@@ -106,22 +106,27 @@ REWRITES: dict[str, list[tuple[str, str]]] = {
     "references/2026-12-07-running-guidance.md": [
         ("../spec/2026-12-07-running-assessment.md", "2026-12-07-running-assessment.md"),
     ],
-    # An installed project has no evidence/ or spec/ directory — those ship
-    # inside the plugin, or stay in the repo.
-    "templates/CLAUDE.md": [
-        ("(spec/2026-12-07-holistic-assessment.md)", f"({GH}/spec/2026-12-07-holistic-assessment.md)"),
-        ("(spec/2026-12-07-running-assessment.md)", f"({GH}/spec/2026-12-07-running-assessment.md)"),
-        ("| **Evidence** | [`evidence/`](evidence/) |",
-         f"| **Evidence** | the plugin skill's `references/` ([online]({GH}/evidence/)) |"),
-        ("| **Framework** | this file, [`spec/`](spec/) |",
-         f"| **Framework** | this file, and the routed-observation contract ([`spec/`]({GH}/spec/)) |"),
+    # Full-rule companions need distinct links inside a plugin and a project.
+    "templates/spec/2026-12-08-routing-framework.md": [
+        ("(./)", f"({GH}/spec/)"),
+        ("(../evidence/)", f"({GH}/evidence/)"),
+        ("(routed-observation.md)", f"({GH}/spec/routed-observation.md)"),
+        ("(routed-observation.schema.json)", f"({GH}/spec/routed-observation.schema.json)"),
+        ("(2026-12-07-holistic-assessment.md)", f"({GH}/spec/2026-12-07-holistic-assessment.md)"),
+        ("(2026-12-07-running-assessment.md)", f"({GH}/spec/2026-12-07-running-assessment.md)"),
         ("Dossiers live in `evidence/`, in two tiers:",
          "Dossiers ship with the plugin skill as\n`references/` (`evidence/` in the repo), in two tiers:"),
-        ("""[`spec/routed-observation.md`](spec/routed-observation.md) and
-[`spec/routed-observation.schema.json`](spec/routed-observation.schema.json).""",
-         f"""the plugin skill's `references/routed-observation.md`
-([online]({GH}/spec/routed-observation.md), with the
-[JSON Schema]({GH}/spec/routed-observation.schema.json))."""),
+        ("absorbed record still visible. See `spec/examples/` for the full JSON, plus a",
+         f"absorbed record still visible. See [`spec/examples/`]({GH}/spec/examples/) for the full JSON, plus a"),
+    ],
+    "references/2026-12-08-routing-framework.md": [
+        ("(../devices.yaml)", "(../../../templates/devices.yaml)"),
+        ("(../evidence/)", "(./)"),
+        ("| **Framework** | this file, [`spec/`](./) |",
+         f"| **Framework** | this file, and the routed-observation contract ([`spec/`]({GH}/spec/)) |"),
+        ("(routed-observation.schema.json)", f"({GH}/spec/routed-observation.schema.json)"),
+        ("Dossiers live in `evidence/`, in two tiers:",
+         "Dossiers ship with the plugin skill as\n`references/` (`evidence/` in the repo), in two tiers:"),
         ("absorbed record still visible. See `spec/examples/` for the full JSON, plus a",
          f"absorbed record still visible. See [`spec/examples/`]({GH}/spec/examples/) for the full JSON, plus a"),
     ],
@@ -132,6 +137,10 @@ def plan() -> list[tuple[Path, Path]]:
     """(source, destination) for every generated file."""
     jobs = [
         (ROOT / "CLAUDE.md", TEMPLATES / "CLAUDE.md"),
+        (ROOT / "spec" / "2026-12-08-routing-framework.md",
+         TEMPLATES / "spec" / "2026-12-08-routing-framework.md"),
+        (ROOT / "spec" / "2026-12-08-routing-framework.md",
+         SKILL_REFS / "2026-12-08-routing-framework.md"),
         (ROOT / "devices.yaml", TEMPLATES / "devices.yaml"),
         (ROOT / "food-log.example.csv", TEMPLATES / "food-log.example.csv"),
         (ROOT / "SETUP.md", PLUGIN / "SETUP.md"),

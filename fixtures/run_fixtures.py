@@ -49,6 +49,19 @@ SPEC_SOURCES = {
     "repo": ROOT / "CLAUDE.md",
     "plugin": ROOT / "plugins" / "metricbraid" / "skills" / "health-data-routing" / "SKILL.md",
 }
+FRAMEWORK_SOURCES = {
+    SPEC_SOURCES["repo"]: ROOT / "spec/2026-12-08-routing-framework.md",
+    SPEC_SOURCES["plugin"]: SPEC_SOURCES["plugin"].parent / "references/2026-12-08-routing-framework.md",
+}
+
+
+def instructions(spec_file: Path) -> str:
+    """Tool-disabled evals must receive the entire required local reference."""
+    entry = spec_file.read_text()
+    framework = FRAMEWORK_SOURCES[spec_file].read_text()
+    if not entry.strip() or not framework.strip():
+        raise ValueError("Required instructions are empty")
+    return entry + "\n\n# Complete canonical routing framework\n\n" + framework
 
 # Mirrors the disclosure invariant in check_fixtures.py. Kept in sync by hand
 # is exactly the failure this repo dislikes, so import it instead.
@@ -218,9 +231,12 @@ def build_prompt(case: dict) -> str:
 def run_claude(prompt: str, spec_file: Path, schema: dict, model: str | None,
                timeout: int) -> tuple[dict | None, str, float]:
     """Return (parsed answer, error message, cost in USD)."""
+    try:
+        full_instructions = instructions(spec_file)
+    except (OSError, ValueError):
+        return None, "Required entry file or full framework unreadable, missing or empty; no model call made", 0.0
     cmd = [
         "claude", "-p", prompt,
-        "--append-system-prompt-file", str(spec_file),
         "--output-format", "json",
         "--json-schema", json.dumps(schema),
         # Hermetic: the case is the only input. No tools, no MCP servers, no
@@ -235,6 +251,9 @@ def run_claude(prompt: str, spec_file: Path, schema: dict, model: str | None,
         cmd += ["--model", model]
 
     with tempfile.TemporaryDirectory() as cwd:
+        instruction_file = Path(cwd) / "metricbraid-instructions.md"
+        instruction_file.write_text(full_instructions)
+        cmd += ["--append-system-prompt-file", str(instruction_file)]
         try:
             proc = subprocess.run(cmd, cwd=cwd, capture_output=True,
                                   text=True, timeout=timeout)
@@ -512,7 +531,15 @@ def main() -> int:
 
     schema = build_response_schema()
 
+    specs = ["repo", "plugin"] if args.spec == "both" else [args.spec]
     if args.dry_run:
+        try:
+            sources = [(spec, instructions(SPEC_SOURCES[spec])) for spec in specs]
+        except (OSError, ValueError):
+            print("Required entry file or full framework unreadable, missing or empty", file=sys.stderr)
+            return 2
+        for spec, text in sources:
+            print(f"{'=' * 72}\n{spec} complete instructions\n{'=' * 72}\n{text}")
         for case in cases:
             print(f"{'=' * 72}\n{case['id']}\n{'=' * 72}\n")
             print(build_prompt(case))
@@ -520,7 +547,6 @@ def main() -> int:
         print(json.dumps(schema, indent=2))
         return 0
 
-    specs = ["repo", "plugin"] if args.spec == "both" else [args.spec]
     exit_code = 0
     full_report = {"model": args.model, "runs": []}
     report_path = None

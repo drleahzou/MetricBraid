@@ -6,6 +6,23 @@ records, preserves provenance, checks relevant history and personal context,
 and validates recommendations and plan arithmetic before presenting them.
 Quick factual lookups stay brief.
 
+## Check the routing rules
+
+The [conformance guide](https://github.com/drleahzou/MetricBraid/blob/main/fixtures/README.md#check-your-checkout)
+provides 12 synthetic routing cases, free offline grader checks, and separate
+model/prose evaluation instructions. The latest
+[recorded routing evaluation](https://github.com/drleahzou/MetricBraid/blob/main/fixtures/README.md#2026-12-07-provenance-follow-up)
+passed 24/24 cases across two entry points on 2026-12-07, using a single-sample
+synthetic Codex evaluation. This is a historical result, not proof that your
+current model or installation passes.
+
+The runner requires a full repository checkout; it is not included in the
+installed plugin. Offline self-tests check the fixtures and grader, and model
+evaluations read the skill file in that checkout. Neither verifies your
+installed marketplace cache, live providers or native host setup. Follow the
+[Claude Code verification prompt](https://github.com/drleahzou/MetricBraid/blob/main/docs/2026-08-31-claude-code-quick-start.md#5-verify)
+for your installation.
+
 ## Platform support
 
 The skill loads in chat, Cowork and Claude Code. In chat, the init command
@@ -31,6 +48,13 @@ The init command:
 5. gives you the exact connection action and verification prompt. Managed Oura
    OAuth tokens renew during requests; environment and MCP definition changes
    still need a new client session.
+
+The project entry `CLAUDE.md` and its
+`spec/2026-12-08-routing-framework.md` companion are installed together. The
+skill also carries the matching full reference under `references/`. Read it
+in full before analysis; entry summaries are not substitutes. Missing or
+conflicting files block analysis, and existing project copies are preserved
+until you approve a reviewed update.
 
 The plugin is self-contained. For the manual authentication steps, see
 [`SETUP.md`](SETUP.md). The Oura OAuth helper is at

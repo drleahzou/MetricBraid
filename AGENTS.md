@@ -12,8 +12,16 @@ ordinary repository maintenance.
 2. Do not pull or analyse health data during setup.
 3. Ask which devices and data sources the user actually uses. Never infer
    hardware from examples or from whichever server happens to respond.
-4. Update `devices.yaml` with only their hardware, capability classes, sensor
-   placement, external monitors, and optional tiebreak preferences.
+   For selected, connected providers, offer hardware metadata discovery using
+   `get_devices` (Garmin) or `get_ring_info` (Oura), following the draft/confirm
+   workflow in `SETUP.md`. Query no observations or personal profile for setup.
+4. Show an unconfirmed device proposal and the exact diff against
+   `devices.yaml`. Ask about current use, capability classes, sensor placement,
+   external monitors and their use, and optional tiebreak preferences. Preserve
+   existing IDs, known defects and unrelated settings. Write only after the
+   user confirms that exact completed proposal; corrections require a new
+   review. Until then leave the active registry unchanged and never route
+   from the draft. Use the same confirmation gate for manual setup.
 5. Guide authentication only for selected providers. Never ask the user to
    paste passwords, client secrets, access tokens, refresh tokens, or MFA
    codes into chat.
@@ -28,8 +36,10 @@ ordinary repository maintenance.
 ## Analysis requests
 
 1. Read `devices.yaml` first.
-2. Read `CLAUDE.md` as MetricBraid's canonical operating specification despite
-   its platform-specific filename. Follow its routing, arbitration,
+2. Read `CLAUDE.md`, then the entire canonical operating specification at
+   `spec/2026-12-08-routing-framework.md` before any analysis. If the full
+   reference is unavailable, stop rather than routing from the entry file.
+   Follow its routing, arbitration,
    deduplication, confidence, provenance, evidence, and reporting rules.
 3. Read only the relevant material under `spec/` and `evidence/` for the
    question being answered.

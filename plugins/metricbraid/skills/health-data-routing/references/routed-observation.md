@@ -1,7 +1,7 @@
 # The routed observation
 
 The canonical internal representation of one metric after arbitration. It is
-the contract between the routing rules in [`CLAUDE.md`](../../../templates/CLAUDE.md) and
+the contract between the routing rules loaded through [`CLAUDE.md`](../../../templates/CLAUDE.md) and
 anything that reports a number to a person.
 
 Machine-readable form: [`routed-observation.schema.json`](https://github.com/drleahzou/MetricBraid/blob/main/spec/routed-observation.schema.json).
@@ -76,6 +76,9 @@ Full types and enums are in the schema. The load-bearing ones:
   For an auto-detection absorbed into a recorded session, retain it only on
   metrics for which it supplied a competing claim. Do not invent an HR merge
   for an auto-detection without HR.
+  `duplicate_collapsed` covers confirmed duplicates within one source and
+  between auto-detected sources. It records the collapse, not an accuracy
+  judgment or a rule for selecting the surviving source.
 - **`competing`** — all candidates in an unresolved disagreement, or losing
   measurements after a tiebreak. A routed preference does not erase the spread.
 - **`must_disclose`** — the statements that have to reach the user when this

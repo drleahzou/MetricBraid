@@ -15,6 +15,73 @@ modes: [Mode A](#running-them--mode-a-structured) grades the routing decision
 deterministically and is scripted, and [Mode B](#running-them--mode-b-prose)
 grades the prose a person actually reads and is still done by hand.
 
+Task 6 also supplies [offline function tests](../desktop/test_deduplication.py)
+for the deterministic arithmetic/provenance part of four existing cases:
+recorded/detected absorption, recorded channel splits, shifted within-source
+duplicates and close separate bouts. These compare the output contract with
+the fixture expectations; event and routing judgments remain explicitly
+supplied test inputs. They do not replace either model evaluation mode.
+See the [local tool contract](../docs/2026-12-08-deterministic-deduplication.md)
+for the CLI, gateway interface and limits.
+
+## Check your checkout
+
+Start with these **free, offline checks** from the repository root. They need
+Python 3 and the full checkout, including `fixtures/`; an installed plugin or
+Desktop bundle alone does not contain this runner.
+
+```bash
+python3 scripts/sync_plugin.py --check
+python3 fixtures/check_fixtures.py
+python3 fixtures/run_fixtures.py --self-test
+```
+
+All three should exit 0 and print `OK`. They check generated-file consistency,
+fixture vocabulary/invariants, and whether the grader accepts the expectations
+and rejects mutations. No model or provider is called and no personal data is
+needed. **An offline pass does not show that your AI follows the rules.**
+
+Choose the next check according to the question you want answered:
+
+| Question | Check | What a pass does not establish |
+|---|---|---|
+| Are this checkout's fixtures and grader coherent? | The offline commands above | Model adherence or measurement accuracy |
+| Does a model return the expected structured routing decisions? | [Mode A](#running-them--mode-a-structured), optionally `--spec both` | Readable disclosures, installed-plugin activation or native tools |
+| Does the answer disclose limits and avoid the prohibited conclusions? | [Mode B](#running-them--mode-b-prose), reviewed by a person | Provider availability, freshness or clinical validity |
+| Is my actual host/plugin connected and configured? | Your [setup guide's verification prompt](../README.md#choose-your-setup) | General conformance across every fixture or clinical accuracy |
+
+Mode A uses the installed Claude CLI with the repository's `CLAUDE.md` and/or
+plugin skill file. It does not exercise the installed marketplace copy or
+Desktop gateway. A working CLI login is required; model calls cost money.
+`--spec both` runs 12 cases twice, for **24 model calls**. Start with one case
+if you want a smaller check, and choose a new ignored report path:
+
+```bash
+python3 fixtures/run_fixtures.py --case recorded-overlaps-autodetected --spec both --jobs 1 --json data/fixture-reports/2026-12-08-routing-smoke.json
+```
+
+That smoke check makes two model calls. Existing report files are rejected;
+use a fresh filename for another run. `--model` can pin a model for comparison.
+Do not silently treat login failures, timeouts or missing answers as passes.
+For Mode B in your actual agent, use a separate synthetic test chat and the
+fixture's fictional configuration; do not replace your real device registry.
+
+### Recorded results and limits
+
+The latest [recorded routing follow-up](#2026-12-07-provenance-follow-up)
+passed **24/24 on 2026-12-07**: 12 synthetic cases against each of the two entry
+points. It used a temporary Codex adapter with native tools disabled. It was
+a single-sample evaluation, not the public Claude runner, a new run of your
+current checkout, or proof of provider behavior, medical accuracy or model
+repeatability. The adapter and full reports were retained in ignored local
+storage; the narrative below records the method, findings and limitations.
+Earlier failures remain visible below and are superseded only where the
+follow-up explicitly says so.
+
+Routing conformance is also distinct from the
+[assessment regressions](#assessment-regressions-three-different-verification-levels),
+which have separate supplied-context, retrieval and arithmetic checks.
+
 ## Running them — Mode A, structured
 
 [`run_fixtures.py`](run_fixtures.py) runs every case as a headless `claude -p`
@@ -28,6 +95,12 @@ python3 fixtures/run_fixtures.py
 Each case gets a session carrying only the spec, the case's `config` rendered
 as `devices.yaml`, and its `given` records — every tool and MCP server
 disabled, settings off, a throwaway cwd so no other `CLAUDE.md` is discovered.
+The runner appends the chosen entry point plus its **entire matching local
+framework reference** before making a model call. Native file tools remain
+disabled, so it never expects the model to follow a file link. Missing or
+unreadable required files produce an evaluation error without calling the
+model. Assessment evaluations reuse the same loader. `--dry-run` also prints
+the effective instructions for the requested entry points.
 The reply is constrained by a response schema built from
 [`../spec/routed-observation.schema.json`](../spec/routed-observation.schema.json),
 so the vocabulary the model may answer in cannot drift from the vocabulary the
@@ -50,6 +123,9 @@ python3 fixtures/run_fixtures.py --dry-run        # print the prompts, call noth
 `--spec both` is the one to run before a release: it puts the same twelve cases
 to `../CLAUDE.md` and to the plugin's `SKILL.md`, which is where mirror drift
 would show up as a behavioural difference rather than a diff.
+Both now include their complete framework reference. This is a change to
+instruction loading; historical scores below predate this split. Offline
+loader tests do not establish fresh model adherence or native host loading.
 
 The fixtures use synthetic observations. Any validation context supplied in a
 case is fictional evidence for testing a decision, not an empirical device
@@ -115,8 +191,8 @@ plausible wrong answers are written down, and most of them are prose failures.
 
 For one case by hand:
 
-1. Start a session with [`../CLAUDE.md`](../CLAUDE.md) loaded — the plugin
-   skill works too.
+1. Start a session with [`../CLAUDE.md`](../CLAUDE.md) and the entire linked
+   framework loaded — the plugin skill and its full local reference work too.
 2. Give the case's `config` as the contents of `devices.yaml`, and its `given`
    records as tool output.
 3. Ask the question the case implies ("what did I do this morning", "how much

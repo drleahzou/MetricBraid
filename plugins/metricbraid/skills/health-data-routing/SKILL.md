@@ -5,6 +5,14 @@ description: Route and reconcile personal sensor data, assess running performanc
 
 # Personal sensor evidence routing
 
+Before any analysis, read the project's `devices.yaml`, then the **entire
+[canonical routing framework](references/2026-12-08-routing-framework.md)**.
+This skill's summaries do not replace the full rules. If the matching local
+reference is unavailable, stop analysis and explain the missing file; never
+silently substitute another version. The full reference governs any conflict
+with an entry-point summary. Ordinary repository maintenance does not require
+loading it.
+
 When several devices observe the same body, they produce overlapping,
 disagreeing claims about the same physical events. This skill decides which
 source governs which claim, prevents double-counting, and constrains how
@@ -340,6 +348,9 @@ metric for which it supplied a competing
 claim. A duplicate with no HR can still merge on the event channel; do not
 invent an HR merge. Collapsing duplicates within one source still counts as
 a collapse, even with no cross-source comparison.
+`duplicate_collapsed` also records confirmed duplicates between auto-detected
+sources. It does not choose the surviving source or establish accuracy;
+apply the existing routing rules and preserve unresolved competing values.
 
 When computing daily totals, be explicit about which source contributed which
 portion, so the math can be sanity-checked.

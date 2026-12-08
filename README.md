@@ -44,6 +44,21 @@ deduplicates observations, grades confidence, and preserves provenance before
 the AI reasons from them. [Start with your own export or pasted data](docs/2026-08-31-local-data-quick-start.md);
 add live connections later if useful.
 
+## Check the routing rules
+
+MetricBraid includes **12 adversarial routing cases** covering duplicate
+workouts, channel splits, unresolved conflicts and confidence. The latest
+[recorded routing evaluation](fixtures/README.md#2026-12-07-provenance-follow-up)
+passed **24/24 cases across two entry points on 2026-12-07**. That was a
+single-sample synthetic Codex evaluation, not a fresh result for this checkout
+or proof of live-provider accuracy.
+
+From a repository checkout, run `python3 fixtures/run_fixtures.py --self-test`
+for a free, offline check of the **grader**, with no model or provider calls.
+The [conformance guide](fixtures/README.md#check-your-checkout) explains how to
+check fixture consistency, evaluate model behavior separately, and verify
+your actual installation. An offline pass does not establish AI adherence.
+
 ---
 
 # Choose your setup
@@ -712,7 +727,9 @@ Analytical standards include:
 * lag windows;
 * sample-size honesty.
 
-The Claude Code adapter exposes this through `CLAUDE.md`. The root
+The Claude Code adapter uses a small `CLAUDE.md` entry file that requires the
+entire [routing framework](spec/2026-12-08-routing-framework.md) before analysis.
+The root
 [`AGENTS.md`](AGENTS.md) gives Codex a small platform-specific entry point and
 directs it back to the same canonical specification when MetricBraid applies.
 
@@ -732,17 +749,19 @@ that do not apply to that environment.
 ## [`AGENTS.md`](AGENTS.md)
 
 The Codex adapter. Codex loads it automatically when the repository is opened;
-it keeps setup and analysis scoped to the canonical rules in `CLAUDE.md`,
+it keeps setup and analysis scoped through `CLAUDE.md` to the full framework,
 `devices.yaml`, `spec/`, and `evidence/`.
 
 ---
 
 ## [`spec/`](spec/)
 
-The routed-observation contract and on-demand assessment workflows.
+The complete routing framework, routed-observation contract and on-demand
+assessment workflows.
 
 Includes:
 
+* the [complete routing framework](spec/2026-12-08-routing-framework.md), required in full before analysis;
 * the canonical routed-observation definition;
 * JSON Schema;
 * worked examples;
@@ -867,7 +886,11 @@ canonical MetricBraid specification
 Claude Code  Codex   others
 ```
 
-The repository-root framework files are canonical.
+The full [routing framework](spec/2026-12-08-routing-framework.md) is canonical.
+`CLAUDE.md` is a smaller entry file with safety gates and section links. Missing
+or unreadable full rules block analysis; the entry file is not a fallback.
+This reduces default project context, not the complete rules needed for an
+analysis. Codex already loads the framework only when MetricBraid applies.
 
 Platform-specific adapters should point back to those files or generate any
 required copies from them.
