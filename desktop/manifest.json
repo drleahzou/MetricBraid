@@ -1,0 +1,47 @@
+{
+  "manifest_version": "0.4",
+  "name": "metricbraid",
+  "display_name": "MetricBraid",
+  "version": "0.3.0",
+  "description": "Local evidence-aware wearable analysis with the MetricBraid framework and optional Oura and Garmin tools.",
+  "author": {"name": "drleahzou"},
+  "repository": {"type": "git", "url": "https://github.com/drleahzou/MetricBraid"},
+  "homepage": "https://github.com/drleahzou/MetricBraid",
+  "support": "https://github.com/drleahzou/MetricBraid/issues",
+  "license": "MIT",
+  "privacy_policies": ["https://ouraring.com/privacy-policy", "https://www.garmin.com/privacy/connect/"],
+  "server": {
+    "type": "uv",
+    "entry_point": "gateway.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--no-project", "--python", "3.12", "--with", "mcp==1.30.0", "${__dirname}/gateway.py"],
+      "env": {
+        "METRICBRAID_DEVICES_FILE": "${user_config.devices_file}",
+        "METRICBRAID_OURA_ENABLED": "${user_config.oura_enabled}",
+        "METRICBRAID_GARMIN_ENABLED": "${user_config.garmin_enabled}",
+        "METRICBRAID_UVX": "${user_config.uvx_command}",
+        "METRICBRAID_NODE_BIN": "${user_config.node_bin}",
+        "METRICBRAID_OURA_CLIENT_ID": "${user_config.oura_client_id}",
+        "METRICBRAID_OURA_CLIENT_SECRET": "${user_config.oura_client_secret}"
+      }
+    }
+  },
+  "compatibility": {"platforms": ["darwin"], "runtimes": {"python": ">=3.12,<3.13"}},
+  "tools_generated": true,
+  "tools": [
+    {"name": "metricbraid_context", "description": "Read the configured device registry and canonical operating rules before analysis."},
+    {"name": "metricbraid_reference", "description": "Read a bundled evidence dossier, specification, or setup reference."},
+    {"name": "metricbraid_status", "description": "Report selected providers, connection states, and setup actions without fetching health data."},
+    {"name": "metricbraid_reconnect", "description": "Reconnect a selected provider after completing its existing authentication steps."}
+  ],
+  "user_config": {
+    "devices_file": {"type": "file", "title": "Your device registry", "description": "Select your confirmed devices.yaml. Leave blank for the fictional food-log example; hardware is never detected or inferred.", "default": "", "required": false},
+    "oura_enabled": {"type": "boolean", "title": "Connect Oura", "description": "Enable only if you use Oura and have completed the existing OAuth helper login.", "default": false},
+    "garmin_enabled": {"type": "boolean", "title": "Connect Garmin", "description": "Enable only if you use Garmin and have completed the existing terminal authentication flow.", "default": false},
+    "uvx_command": {"type": "string", "title": "uvx executable", "description": "For Garmin only: uvx or its absolute executable path if Desktop cannot find it.", "default": "uvx"},
+    "node_bin": {"type": "directory", "title": "Node executable directory", "description": "For Oura only: directory containing Node.js 18+ and npx if Desktop cannot find them.", "default": "", "required": false},
+    "oura_client_id": {"type": "string", "title": "Oura client ID override", "description": "Optional override for the existing helper's private credential cache. Use the same registered application as your saved tokens.", "sensitive": true, "default": "", "required": false},
+    "oura_client_secret": {"type": "string", "title": "Oura client secret override", "description": "Optional override stored by the host in secure storage. Never enter it in chat. Leave blank to use the existing private cache.", "sensitive": true, "default": "", "required": false}
+  }
+}

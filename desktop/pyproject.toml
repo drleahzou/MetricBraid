@@ -1,0 +1,6 @@
+[project]
+name = "metricbraid-desktop"
+version = "0.3.0"
+description = "Local MetricBraid framework and provider gateway"
+requires-python = ">=3.12,<3.13"
+dependencies = ["mcp==1.30.0"]

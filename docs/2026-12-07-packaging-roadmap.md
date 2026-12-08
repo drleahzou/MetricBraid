@@ -1,9 +1,9 @@
 # Packaging and distribution roadmap
 
-**Status: Task 1 merged in PR #30; Task 2 preflight and approved dependency pins
-merged in PR #31. Task 3 local-data entry point prepared locally for review.
-Directory eligibility and portal validation remain open in section 7. Tasks 4
-and later remain proposals.**
+**Status: Tasks 1–3 merged in PRs #30–32. Task 4 combined local gateway approved
+and desktop bundle prepared locally for review. Native Desktop installation
+and real-account verification remain manual. Directory eligibility and portal
+validation remain open in section 7. Task 5 and later remain proposals.**
 
 MetricBraid works. The problem this document addresses is that the distance
 between "someone hears about it" and "someone gets their first routed answer"
@@ -439,17 +439,28 @@ lifetime for Premium background exports — the user's cost, not the project's.
 
 ### Phase 2 — After Phase 1 lands
 
-**2a. A Claude Desktop `.mcpb` bundle.** A double-click install for people who
-will not use a terminal. Secrets are declared in `user_config` and passed as
+**2a. A Claude Desktop `.mcpb` bundle.** A double-click install without
+hand-editing MCP configuration. Initial provider login retains the existing
+terminal flows. Secrets are declared in `user_config` and passed as
 `${user_config.KEY}`, with `"sensitive": true` masking the input and storing it
-securely. **Constraint:** MCPB bundles are local stdio servers and do not
-support OAuth — the developer guide lists "No OAuth required" for local
-bundles and places OAuth under remote connectors. Oura would still need the
-local helper, so sequence this after 1a. Privately distributed bundles do not
-auto-update; only directory extensions do.
+securely. MCPB bundles run over local stdio. The guide's "No OAuth required"
+does not prohibit a server's own provider OAuth flow; the manifest defines no
+host-managed OAuth registration or refresh mechanism. Oura retains the local
+helper from 1a. Privately distributed bundles require manual updates.
 
-*Effort: medium. Cost: $0. Risk: low. **Source: secondary**, from a mirror of
-the official MCPB guide plus the Claude support article.*
+**Approved 2026-12-07:** one combined local gateway, with unchanged
+authentication and exact dependency pins. The MCPB v0.4 UV runtime reuses
+`mcp==1.30.0`; providers default off, and configuration is read from a
+user-selected registry. Framework and evidence ship unchanged. The local
+builder excludes personal files and caches. See the
+[desktop quick start](2026-12-07-claude-desktop-quick-start.md).
+
+*Effort: medium. Cost: $0. **Source: verified** on 2026-12-07 from the
+[official desktop guide](https://claude.com/docs/connectors/building/mcpb),
+[manifest specification](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md),
+and [private-update guidance](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
+Native installation/UI, host UV compatibility and real-account checks remain
+manual; CLI/schema validation is not proof of those behaviors.*
 
 **2b. Device detection instead of a device interview.** `devices.yaml` is
 currently authored by the user through an interview covering capability
@@ -602,7 +613,7 @@ Updated 2026-12-07. Items 1 to 3 are closed; see section 3.
 | 4 | **Personal API Supplemental Terms** | **Open — the remaining gap.** Login-gated at the key-creation screen. Read it on the acceptance screen before accepting. Confirm it contains no AI clause and permits a locally run tool. |
 | 5 | Directory component support and credential policy | **Partly closed.** Approved exact pins applied locally and MCP discovery checked. Portal acceptance of Git revision pins remains unverified. Holds permit submission but require review before publication. Credential-cache eligibility, file/endpoint policy interpretation, Cowork setup, name availability and portal results remain unverified. |
 | 6 | Oura PAT status and membership requirement | **Open.** Confirm against Oura's own documentation; the PAT deprecation is currently secondary, and Oura's docs still list PATs. |
-| 7 | MCPB OAuth support | **Open.** Confirm against the MCPB specification that local bundles still cannot do OAuth. |
+| 7 | MCPB authentication boundary | **Closed for Task 4's design.** Local stdio and sensitive settings verified against primary docs. No host-managed OAuth mechanism is declared; the earlier blanket prohibition was too broad. Keep the existing provider helper and renewal flow. |
 
 ### Task 2 directory preflight — 2026-12-07
 
