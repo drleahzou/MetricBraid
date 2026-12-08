@@ -294,13 +294,32 @@ the canonical framework, preserves the provider pins/helpers, and passes
 offline gateway/packaging tests plus the shared checks. Document native-host
 and real-account verification limitations. Keep local and stop for review.
 
-## After Task 4 — do not start without approval
+## Task 5 — Confirmed device drafts (roadmap 2b)
 
 **Task 5 (roadmap 2b) — device detection drafts `devices.yaml`.** Garmin
 exposes `get_devices`, Oura exposes `get_ring_info`. Detection **drafts**, the
 user **confirms or corrects**, and nothing routes from an unconfirmed draft.
 Read the safety constraint above again before starting this one; it is the task
 most likely to breach it.
+
+**Approved 2026-12-08.** Keep authentication, dependency pins and routing
+rules unchanged. Selected providers' hardware metadata can suggest identities,
+not capability declarations, sensor placement, monitor use or accuracy.
+Require an explicit review/correction and confirmation of the exact registry
+diff before writing it. Preserve existing devices, IDs, known defects and
+preferences unless the user approves a change. Local-only or unavailable
+sources use a manual interview with the same confirmation gate.
+
+The desktop gateway may return read-only unconfirmed candidates from the two
+metadata tools, but must never write/activate a registry or query health
+observations for discovery. Keep other agent setup paths consistent.
+
+**Done when:** candidates cannot become active through discovery alone;
+unknown, empty, failed, multiple/old-device and correction cases are handled;
+local checks pass and verification limits are documented. Keep local and stop
+for review before Task 6.
+
+## After Task 5 — do not start without approval
 
 **Task 6 (roadmap section 5) — deterministic deduplication.** The roadmap's
 strongest single recommendation, and a correctness improvement rather than
