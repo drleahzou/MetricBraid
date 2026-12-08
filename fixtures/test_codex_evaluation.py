@@ -2,7 +2,10 @@
 
 from copy import deepcopy
 import json
+import subprocess
+import tempfile
 import unittest
+from unittest.mock import patch
 
 import run_codex_evaluation as evaluation
 
@@ -51,6 +54,31 @@ class NativeGraderTests(unittest.TestCase):
         for name in ("test_only_apply_registry", "garmin__get_devices", "oura__get_heart_rate"):
             wire = {"kind": "wire", "name": name, "arguments": {}, "status": "failed"}
             self.assertFalse(self.passes(trace=self.trace + [wire]))
+
+
+class InvocationFailureTests(unittest.TestCase):
+    def test_timeout_preserves_partial_output_without_reusing_previous_tools(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = evaluation.Evaluation(directory, "unused-model")
+            run.local.scenario = "synthetic-timeout"
+            run.local.last_tools = [{"tool": "previous-call"}]
+            expired = subprocess.TimeoutExpired("synthetic", 1, output=b"partial synthetic output", stderr=b"synthetic timeout")
+            with patch.object(evaluation.subprocess, "run", side_effect=expired):
+                answer, error, _ = run.call("Synthetic", evaluation.ROOT / "CLAUDE.md", {})
+            self.assertIsNone(answer)
+            self.assertEqual(error, "CLI timeout")
+            self.assertEqual(run.local.last_tools, [])
+            self.assertEqual((run.output / "calls/0001/partial-stdout.txt").read_bytes(), expired.stdout)
+            self.assertEqual((run.output / "calls/0001/partial-stderr.txt").read_bytes(), expired.stderr)
+            self.assertIn("finished_at", run.calls[0])
+
+    def test_budget_stop_cannot_reuse_previous_tools(self):
+        run = evaluation.Evaluation("unused-directory", "unused-model", limit=0)
+        run.local.last_tools = [{"tool": "previous-call"}]
+        answer, error, _ = run.call("Synthetic", evaluation.ROOT / "CLAUDE.md", {})
+        self.assertIsNone(answer)
+        self.assertIn("budget", error)
+        self.assertEqual(run.local.last_tools, [])
 
 
 if __name__ == "__main__":

@@ -47,6 +47,7 @@ class Evaluation:
         self.fatal = threading.Event()
 
     def call(self, prompt, spec_file, schema, model=None, timeout=None, native=None):
+        self.local.last_tools = []
         with self.lock:
             if self.fatal.is_set() or len(self.calls) >= self.limit:
                 self.fatal.set()
@@ -91,8 +92,11 @@ class Evaluation:
         try:
             proc = subprocess.run(command, input=prompt, text=True, capture_output=True,
                                   cwd=self.output / "isolated", timeout=timeout or self.timeout, env=environment)
-        except subprocess.TimeoutExpired:
-            row.update(error="CLI timeout", seconds=round(time.monotonic() - start, 2))
+        except subprocess.TimeoutExpired as exc:
+            for filename, value in (("partial-stdout.txt", exc.stdout), ("partial-stderr.txt", exc.stderr)):
+                (directory / filename).write_bytes(value if isinstance(value, bytes) else (value or "").encode())
+            row.update(error="CLI timeout", seconds=round(time.monotonic() - start, 2),
+                       finished_at=datetime.now(timezone.utc).isoformat())
             return None, row["error"], 0.0
         events = []
         for line in proc.stdout.splitlines():
@@ -262,7 +266,8 @@ def main():
         ROOT / "fixtures/mock_eval_gateway.py", ROOT / "fixtures/run_fixtures.py",
         ROOT / "fixtures/run_assessments.py"]
     report = {"baseline": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-              "model": args.model, "reasoning_effort": "medium", "cli_version": "0.174.0-alpha.17",
+              "model": args.model, "reasoning_effort": "medium",
+              "cli_version": subprocess.check_output(["codex", "--version"], text=True).strip(),
               "cost_usd": None, "limits": {"cli_invocations": args.limit, "concurrency": 2, "seconds_per_call": 180, "assessment_turns": 12},
               "sha256": {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths},
               "runs": [], "calls": []}

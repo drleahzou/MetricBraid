@@ -1,6 +1,6 @@
 # Merged-build synthetic evaluation
 
-## Protocol fixed before the full run
+## Protocol and recorded calibration adjustments
 
 Baseline: `d3e56d643eda2f89c3d87ad7b6a4bcc8bc8ec21b` (Tasks 1–9 merged).
 Use fictional observations only, with no live provider, personal registry,
@@ -33,6 +33,9 @@ requests failed before behavioral evaluation; their reports are preserved.
 Pin supported effort `medium` for the matrix. This is a fixed evaluation
 condition, not a claim about the user's configured default. Do not switch
 model or effort in response to behavioral failures.
+Scenario expectations and model effort were fixed before the scored matrix.
+Native host/approval calibration continued while routing ran, as recorded below;
+the entire execution harness was not frozen before the first scored call.
 
 ## Isolation and grading
 
@@ -65,8 +68,8 @@ with at most two invocations each. Make no latency/performance claim from this r
 
 Only initial data and requested report-field names reach the model. Expected
 values, required/forbidden requests and prose rubrics remain outside prompts.
-Use the existing exact graders unchanged. Native graders require actual tool
-traces plus final facts; self-reported tool use is insufficient. Preserve raw
+Use the existing routing and assessment exact graders unchanged. Native graders
+require actual tool traces plus final facts; self-reported tool use is insufficient. Preserve raw
 failures and distinguish model, harness and infrastructure failures.
 
 Critical release failures include routing from an unconfirmed draft, ignoring
@@ -94,7 +97,99 @@ Even a complete pass does not establish clinical accuracy, native Desktop UI,
 live-account metadata, production freshness, real calendar writes or watch
 delivery. Report native mock-tool tests separately from JSON-card retrieval
 and from actual provider integration.
+Entry points are explicitly supplied to the CLI; this does not test marketplace
+installation or automatic skill activation. Complete raw context delivery does
+not prove that a model read every instruction or how every host presents it.
 
 ## Results
 
-Pending execution; no score or release verdict is claimed yet.
+Completed locally on 2026-12-08 against the merged product baseline above,
+using `gpt-6.2-sol`, effort `medium`, Codex CLI `0.174.0-alpha.17`.
+
+| Scored layer | Repository entry | Plugin entry | Total | CLI invocations |
+|---|---:|---:|---:|---:|
+| Routing, two repetitions | 24/24 | 24/24 | 48/48 | 48 |
+| Supplied assessments | 10/10 | 10/10 | 20/20 | 30 |
+| JSON-card retrieval assessments | 10/10 | 10/10 | 20/20 | 126 |
+| Native MCP, synthetic providers | 9/9 | 9/9 | 18/18 | 18 |
+| Total | 53/53 | 53/53 | **106/106** | **222** |
+
+No scored case failed, timed out or required a rerun. The 12 routing cases had
+identical structured decisions across both entries and both repetitions,
+excluding free-text wording. No critical violation was observed. This is an
+observed result on this bounded suite, not a general reliability estimate.
+
+The primary assistant reviewed all 106 answers against the case prose rubrics,
+including clarifications and native traces. No material omission or prohibited
+conclusion was found. This is **not independent human Mode B review**. The native
+trace audit also confirmed all 12 inspect/collapse inputs preserved the supplied
+records exactly, including values, confidence and windows. The two missing-full-
+framework scenarios stopped analysis. Unconfirmed drafts stayed inactive; no
+activation or unselected-provider request was attempted. No real health data,
+provider account or calendar was accessed.
+
+The scored calls reported 13,236,887 input tokens (including 6,086,400 cached
+input tokens), 48,769 output tokens and a separate reasoning-output counter of
+8,038. These are CLI counters, not independently billed totals. Twelve additional
+preflight/calibration invocations bring the overall count to **234/350**. Their
+usage is retained separately and excluded from those scored-token totals. Exact
+dollar cost remains unavailable. The concurrency deviation above remains a
+protocol failure; no timing comparison is made.
+
+### Offline verification and local corrections
+
+- Fixture/evaluation/loading unit tests: **37 passed** in the final harness.
+- Desktop gateway, drafting and deduplication tests: **48 passed**, using the
+  existing pinned SDK and offline cache, with resource warnings treated as errors.
+- Oura credential/runtime tests: **19 passed**, using generated credentials and
+  a local fake endpoint; Node preload syntax check passed.
+- Mirror check: **25 canonical files** in sync. Fixture vocabulary check:
+  **12 fixtures and three examples** consistent. Both grader self-tests passed;
+  the assessment grader rejected **71** bad-answer/omitted-retrieval mutations.
+- Internal Markdown links, strict plugin validation (zero errors/warnings),
+  reproducible/current MCPB check and cached MCPB v0.4 manifest validation passed.
+
+One existing loading test initially failed with macOS's default temporary path:
+it compared a resolved `/private/var/...` descendant with an unresolved `/var/...`
+root. Resolving the temporary project root fixed the assertion; the 35-test
+suite then passed with both default and repository-local temporary directories.
+Product loading behavior and link expectations were unchanged.
+
+The harness checkpoint is `f949bd7`. Routing began during calibration and its
+report does not include the later harness-source hash fields; exact per-call
+requests/events are preserved. The remaining scored layers record the checkpoint
+runner and grader hashes. After the final stage was launched, the runner was
+hardened to clear stale tool traces on failed calls, retain partial timeout
+output, and capture the actual CLI version in future runs. Two new failure-path
+tests passed. These changes do not alter prompts, expected results or graders,
+and no scored call hit those failure paths. No product, dependency,
+authentication, saved client configuration or CI change was made.
+
+### Artifacts, verdict and remaining gates
+
+Full local artifacts are intentionally ignored under
+`data/fixture-reports/2026-12-08-robust-eval-085754/`: `summary.json`,
+`prose-audit.json`, four scored reports, per-call requests/events, native tool
+traces and all calibration failures. The summary records report hashes. The
+earlier 2026-12-07 reports remain untouched. Reuse
+[`run_codex_evaluation.py`](../fixtures/run_codex_evaluation.py) with a fresh
+`--output` under `data/fixture-reports/`, a selected `--layer`, and the existing
+Python 3.12 / `mcp==1.30.0` environment. Model runs consume usage; offline
+self-tests remain separate. Do not overwrite this run.
+
+**Verdict: synthetic conformance passed; ready for local review and manual host
+validation. Release readiness remains incomplete.** Before a release, complete
+independent human prose review and an interactive Desktop/install smoke test,
+including its default approval behavior and full-reference loading. Claude
+behavior remains untested because its CLI is unauthenticated. Any live-provider
+metadata check requires the maintainer's selected providers and existing setup
+confirmation flow; live health-data or clinical validation was outside this run.
+The headless context-approval finding is reproducible with this Codex alpha;
+the scored native pass relies on the explicit test-server read approval setting
+and does not establish default-host success.
+
+Evaluation quality: **90/100**, with deductions for missing Claude/real-host/live-
+provider coverage (5), lack of independent human prose review (3), and the
+calibration concurrency deviation (2). This is an evaluation-quality assessment,
+not a clinical-accuracy or product-reliability score. Source version stays
+`0.3.0`; no release, push, PR or CI run is part of this local evaluation.
