@@ -44,6 +44,10 @@ EVIDENCE_EXCLUDE = {"watchlist.yaml", ".watch-state.json"}
 # links cannot resolve; each one is either repointed inside the plugin or sent
 # to the repo on GitHub. Anything not listed here is copied byte-for-byte.
 REWRITES: dict[str, list[tuple[str, str]]] = {
+    "references/2026-12-08-contribution-guide.md": [
+        ("(../spec/routed-observation.md)", "(routed-observation.md)"),
+        ("(../.github/workflows/checks.yml)", f"({GH}/.github/workflows/checks.yml)"),
+    ],
     "references/CHANGELOG.md": [
         ("../fixtures/README.md#2026-12-07-codex-behaviour-validation",
          f"{GH}/fixtures/README.md#2026-12-07-codex-behaviour-validation"),

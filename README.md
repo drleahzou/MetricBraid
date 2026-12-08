@@ -798,6 +798,12 @@ When something potentially relevant appears, the process opens an issue for huma
 
 It **never edits a routing rule automatically**.
 
+To add evidence for another device, start with the
+[contribution guide and reviewer checklist](evidence/2026-12-08-contribution-guide.md)
+and the [existing dossier template](evidence/devices/TEMPLATE.md). Contributions
+must preserve source applicability, conflicts and uncertainty. A dossier
+does not configure your devices or automatically change routing or confidence.
+
 ---
 
 ## [`fixtures/`](fixtures/)

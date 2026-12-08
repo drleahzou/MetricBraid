@@ -81,6 +81,13 @@ MetricBraid adds rules for deciding which source governs each measurement,
 preserving provenance, and reporting unresolved conflicts rather than silently
 averaging sensors.
 
+To propose device validation evidence, use the
+[contribution guide and reviewer checklist](skills/health-data-routing/references/2026-12-08-contribution-guide.md).
+The [dossier template](skills/health-data-routing/references/devices/TEMPLATE.md)
+keeps primary-source methods, applicability, conflicts and gaps explicit.
+Contributions require maintainer review and do not configure hardware or
+automatically change routing or confidence.
+
 This is consumer data-quality guidance, not a diagnostic instrument or medical
 advice. Do not use it to diagnose illness or make treatment decisions. The
 [security and safety guidance](https://github.com/drleahzou/MetricBraid/blob/main/SECURITY.md)
