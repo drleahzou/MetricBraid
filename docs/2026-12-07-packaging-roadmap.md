@@ -1,11 +1,9 @@
 # Packaging and distribution roadmap
 
-**Status, 2026-12-08: Tasks 1–4 merged in PRs #30–33. Tasks 5–7 are prepared
-on separate unpublished local branches. Task 8's conservative context split
-is approved and implemented locally for review. Native Desktop installation
-and real-account verification remain manual. Directory eligibility and portal
-validation remain open in section 7. Phase 3 remains blocked on Supplemental
-Terms review.**
+**Status, 2026-12-08: Tasks 1–7 merged in PRs #30–33 and #35–37. Task 8
+is prepared for publication; Task 9 remains local. Native Desktop and real-account
+checks remain manual. Directory eligibility and portal validation remain open
+in section 7. Phase 3 remains blocked on Supplemental Terms review.**
 
 MetricBraid works. The problem this document addresses is that the distance
 between "someone hears about it" and "someone gets their first routed answer"
@@ -481,6 +479,23 @@ the interview, never a replacement for the user's declaration.
 *Effort: medium. Cost: $0. Risk: medium — needs care not to let detection
 become silent inference.*
 
+**Task 5 local implementation, approved 2026-12-08:** setup offers only the
+selected providers' hardware metadata and otherwise uses a manual interview.
+The desktop gateway's read-only draft tool retains candidate identities, omits
+serial/account identifiers and leaves capabilities and sensor placement
+unresolved. It does not write a registry. All setup paths require review of
+current use and declarations, then explicit confirmation of the exact diff;
+changed proposals need confirmation again. Existing IDs, known defects and
+preferences are preserved. No routing, authentication or pin changes.
+
+Verified against the pinned sources: Garmin's
+[`get_devices`](https://github.com/Taxuspt/garmin_mcp/blob/a2ca5fcac34524b83814fe2fcf3d479f8a75983f/src/garmin_mcp/devices.py)
+returns a curated JSON device list (also wrapped by FastMCP); Oura's
+[`oura-ring-mcp` 0.1.4](https://www.npmjs.com/package/oura-ring-mcp/v/0.1.4)
+formats `get_ring_info` as Markdown hardware sections. Neither response proves
+current wear, capability classes or sensor use. These are candidate inputs,
+never active routing configuration.
+
 ### Phase 3 — Only if the Garmin terms permit
 
 **3a. Offer the Garmin Personal API Key as the default route**, and retain the
@@ -541,6 +556,15 @@ so there is a contract to code against. The model would keep the judgment
 calls — whether two bouts inside the buffer are genuinely one event — while
 the arithmetic stops being probabilistic.
 
+**Task 6 local implementation, 2026-12-08:** a two-step JSON tool first
+inspects intervals, then applies the caller's explicit event/channel plan.
+The [contract and fictional example](2026-12-08-deterministic-deduplication.md)
+document the CLI, gateway, audit output, mutual-overlap safeguard and bounded
+batch size. It does not fetch records or establish complete daily coverage.
+The maintainer approved clarifying `duplicate_collapsed` for confirmed
+duplicates between auto-detected sources; no source-selection or confidence
+rule changed. Task 5 merged in PR #35; Task 6 remains a separate change against main.
+
 **Publish the conformance suite as a trust asset.** Twelve adversarial routing
 cases with stated expected outcomes, a structured grading mode, and recorded
 cross-agent behaviour reports is unusual rigour, and almost nobody will
@@ -550,8 +574,17 @@ their setup routes correctly. A framework that can demonstrate it routes
 correctly is far easier to trust than one that asserts it, and this is already
 built — it just is not visible.
 
+**Task 7 local scope, 2026-12-08:** surface the existing suite in both READMEs
+and add a [quick check guide](../fixtures/README.md#check-your-checkout).
+Offline self-tests validate the fixture/grader machinery. Actual model
+adherence needs a separate model run and prose review; host setup needs its
+own verification prompt. The historical 24/24 routing result is dated and
+qualified, never represented as a fresh benchmark or clinical validation.
+No new runner, model call, integration, release or remote publication is part
+of this documentation task.
+
 **Cut the default project context cost — Task 8.** Before this task,
-`CLAUDE.md` was 49,545 bytes and the plugin skill was 28,820 bytes. The earlier
+`CLAUDE.md` was 49,810 bytes and the plugin skill was 29,045 bytes. The earlier
 claim that Codex loaded the full framework on every session was too broad:
 its `AGENTS.md` already limits loading to analysis. The benefit here is the
 smaller project entry file where `CLAUDE.md` is loaded automatically, not a

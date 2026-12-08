@@ -11,10 +11,9 @@ Paste the whole file into Codex, or point it here:
 > Read `docs/2026-12-07-codex-implementation-brief.md` and start on Task 1.
 > Stop at the end of each task for review before starting the next.
 
-**Progress, 2026-12-08:** Tasks 1–4 merged in PRs #30–33. Tasks 5–7 are
-prepared on separate unpublished local branches. Task 8's conservative
-framework-loading split is approved and implemented locally for review.
-Phase 3 remains blocked on the maintainer's Supplemental Terms review.
+**Progress, 2026-12-08:** Tasks 1–7 merged in PRs #30–33 and #35–37.
+Task 8 is prepared for publication; Task 9 remains on its local branch.
+Publication and merging in task order are authorized. Phase 3 remains blocked.
 
 ---
 
@@ -300,13 +299,32 @@ the canonical framework, preserves the provider pins/helpers, and passes
 offline gateway/packaging tests plus the shared checks. Document native-host
 and real-account verification limitations. Keep local and stop for review.
 
-## After Task 4 — each task requires approval
+## Task 5 — Confirmed device drafts (roadmap 2b)
 
 **Task 5 (roadmap 2b) — device detection drafts `devices.yaml`.** Garmin
 exposes `get_devices`, Oura exposes `get_ring_info`. Detection **drafts**, the
 user **confirms or corrects**, and nothing routes from an unconfirmed draft.
 Read the safety constraint above again before starting this one; it is the task
 most likely to breach it.
+
+**Approved 2026-12-08.** Keep authentication, dependency pins and routing
+rules unchanged. Selected providers' hardware metadata can suggest identities,
+not capability declarations, sensor placement, monitor use or accuracy.
+Require an explicit review/correction and confirmation of the exact registry
+diff before writing it. Preserve existing devices, IDs, known defects and
+preferences unless the user approves a change. Local-only or unavailable
+sources use a manual interview with the same confirmation gate.
+
+The desktop gateway may return read-only unconfirmed candidates from the two
+metadata tools, but must never write/activate a registry or query health
+observations for discovery. Keep other agent setup paths consistent.
+
+**Done when:** candidates cannot become active through discovery alone;
+unknown, empty, failed, multiple/old-device and correction cases are handled;
+local checks pass and verification limits are documented. Keep local and stop
+for review before Task 6.
+
+## After Task 5 — do not start without approval
 
 **Task 6 (roadmap section 5) — deterministic deduplication.** The roadmap's
 strongest single recommendation, and a correctness improvement rather than
@@ -319,6 +337,52 @@ error-prone step auditable. **The model keeps the judgment calls** — whether
 two bouts inside the buffer are genuinely one event — and only the arithmetic
 stops being probabilistic. The schema exists, so there is a contract to code
 against, and the fixtures could grade a function instead of a behaviour.
+
+**Approved clarification, 2026-12-08:** `duplicate_collapsed` also covers
+confirmed duplicate detections between sources, as already required by
+MULTIPLE DEVICES, SAME CLASS. Update the schema description, canonical prose,
+shipped skill and evidence changelog together. This adds no enum or field,
+source-selection rule, confidence grade or scientific claim.
+
+**Local implementation:** [tool contract](2026-12-08-deterministic-deduplication.md),
+`desktop/deduplication.py`, and `metricbraid_deduplicate` in the existing local
+gateway. The CLI uses the unchanged pinned SDK runtime. Source availability,
+device confirmation and scientific routing remain the caller's responsibility.
+
+**Done when:**
+
+- Inspection calculates actual overlap, gap and durations with timezone-aware
+  timestamps and an inclusive 12-minute gap buffer; it makes no event decision.
+- Collapse requires explicit event groups, activity/duration consistency
+  judgments and reasons for nearby bouts kept separate. It prevents transitive
+  over-merging and collapses within-source duplicates before cross-source use.
+- Outputs validate against the existing observation schema, preserve selected
+  values/channels/measurement assessments, reciprocal recorded provenance,
+  metric-specific absorption, and unresolved/preference competitors. All input
+  claims remain auditable; the tool cannot claim complete-day coverage.
+- Offline tests cover the four existing deduplication fixture scenarios plus
+  cross-source detections, boundaries, malformed plans and the gateway/CLI.
+  Shared checks, plugin validation and reproducible bundle checks pass locally.
+- Keep authentication, dependency pins, device configuration and external
+  integrations unchanged. Keep Task 6 local and stop for review.
+
+**Task 7 (roadmap section 5) — surface the conformance suite.** Make the
+existing routing cases and self-test discoverable from the root and plugin
+READMEs. Reuse the existing fixture guide and runners; this is documentation
+visibility work, not a new evaluation engine or fresh model benchmark.
+
+**Done when:**
+
+- Both entry points link prominently to the 12-case suite and its checks.
+- Offline checks have exact runnable commands and are labeled as fixture/
+  grader validation, never proof of AI behavior or installation readiness.
+- Structured model evaluation, manual prose review and actual host setup
+  verification are distinguished, with login, cost and checkout requirements.
+- Historical results include their date, method and single-sample limits;
+  no old score is presented as a fresh run of the current checkout.
+- Shared checks, internal links and strict plugin validation pass locally.
+  Keep routing, evidence grades, authentication, dependencies, CI and external
+  metadata unchanged. Keep local and stop for review.
 
 **Task 8 (roadmap section 5) — reduce default project context.** The
 maintainer approved a conservative split on 2026-12-08: keep a small

@@ -24,22 +24,12 @@ Run:
 
 Run init inside the project where you want to use MetricBraid.
 
-## 3. Configure your devices
-
 Init installs the `CLAUDE.md` entry file and its matching
 `spec/2026-12-08-routing-framework.md` companion. The entire companion is
 required before analysis. Missing or conflicting copies block analysis until
 resolved; existing project files are never silently replaced.
 
-Answer the setup interview with only the devices you actually wear. It will
-create or safely merge the routing instructions, build `devices.yaml`, and
-install the setup guide and Oura helper without silently overwriting existing
-files.
-
-Declaring a device says what it can measure; it does not claim that its
-measurements are accurate. Tiebreaks are optional preferences, not evidence.
-
-## 4. Authenticate selected data sources
+## 3. Authenticate selected data sources when needed
 
 Choose only the sources you use. Init checks their prerequisites and walks you
 through the relevant steps in `SETUP.md`:
@@ -57,6 +47,24 @@ After first Oura login, reconnect Oura through `/mcp` if it was disconnected.
 Saved OAuth credential changes and automatic renewal need no full restart.
 After changing inherited environment variables or MCP configuration, start a
 fresh Claude Code session in the same project.
+
+## 4. Review and confirm your device draft
+
+Init installs project files without silently overwriting existing work, then
+uses only selected, connected providers' hardware metadata to suggest device
+candidates. No health observations are retrieved. Choose what you actually
+use now; account devices may be retired or unrelated. If metadata is missing
+or you chose local-only data, use the manual interview.
+
+Confirm capabilities, sensor placement, external monitors and when they are
+worn, and optional reporting preferences. Init shows the exact registry diff
+and waits for explicit confirmation before writing `devices.yaml`. Corrections
+need another review. Existing IDs, known defects and preferences are preserved
+unless you explicitly change them; an unconfirmed draft never routes data.
+See the [shared workflow](../SETUP.md#1-configure-your-devices-required).
+
+Declaring capabilities does not claim accuracy. Tiebreaks are preferences,
+not evidence. Self-reported food logs alone require no wearable hardware.
 
 ## 5. Verify
 

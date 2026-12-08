@@ -29,8 +29,17 @@ Give the agent this setup prompt:
 
 > Set up MetricBraid in this project without analysing health data. Read
 > `CLAUDE.md`, `devices.yaml`, and `SETUP.md`. Ask which devices and data
-> sources I actually use, then update `devices.yaml` with only my hardware.
-> Do not infer devices from examples or available integrations.
+> sources I actually use. For selected, connected providers, read hardware
+> metadata only and draft unconfirmed candidates; use a manual interview
+> otherwise. Confirm current use, capabilities, sensor placement, external
+> monitors and preferences. Show the exact `devices.yaml` diff and wait for
+> my explicit confirmation before writing it. Never route from a draft or
+> infer hardware from examples or available integrations.
+
+Use the [shared draft/confirmation workflow](../SETUP.md#1-configure-your-devices-required).
+For first-time providers, complete only the selected authentication in step 4
+before metadata discovery, or continue manually. Preserve existing IDs,
+devices, known defects and preferences; a changed proposal needs a new review.
 
 If your agent does not retain project instructions, include this shorter
 instruction at the start of future health-data sessions:

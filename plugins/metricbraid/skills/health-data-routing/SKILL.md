@@ -348,6 +348,9 @@ metric for which it supplied a competing
 claim. A duplicate with no HR can still merge on the event channel; do not
 invent an HR merge. Collapsing duplicates within one source still counts as
 a collapse, even with no cross-source comparison.
+`duplicate_collapsed` also records confirmed duplicates between auto-detected
+sources. It does not choose the surviving source or establish accuracy;
+apply the existing routing rules and preserve unresolved competing values.
 
 When computing daily totals, be explicit about which source contributed which
 portion, so the math can be sanity-checked.
