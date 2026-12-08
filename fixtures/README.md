@@ -24,6 +24,64 @@ supplied test inputs. They do not replace either model evaluation mode.
 See the [local tool contract](../docs/2026-12-08-deterministic-deduplication.md)
 for the CLI, gateway interface and limits.
 
+## Check your checkout
+
+Start with these **free, offline checks** from the repository root. They need
+Python 3 and the full checkout, including `fixtures/`; an installed plugin or
+Desktop bundle alone does not contain this runner.
+
+```bash
+python3 scripts/sync_plugin.py --check
+python3 fixtures/check_fixtures.py
+python3 fixtures/run_fixtures.py --self-test
+```
+
+All three should exit 0 and print `OK`. They check generated-file consistency,
+fixture vocabulary/invariants, and whether the grader accepts the expectations
+and rejects mutations. No model or provider is called and no personal data is
+needed. **An offline pass does not show that your AI follows the rules.**
+
+Choose the next check according to the question you want answered:
+
+| Question | Check | What a pass does not establish |
+|---|---|---|
+| Are this checkout's fixtures and grader coherent? | The offline commands above | Model adherence or measurement accuracy |
+| Does a model return the expected structured routing decisions? | [Mode A](#running-them--mode-a-structured), optionally `--spec both` | Readable disclosures, installed-plugin activation or native tools |
+| Does the answer disclose limits and avoid the prohibited conclusions? | [Mode B](#running-them--mode-b-prose), reviewed by a person | Provider availability, freshness or clinical validity |
+| Is my actual host/plugin connected and configured? | Your [setup guide's verification prompt](../README.md#choose-your-setup) | General conformance across every fixture or clinical accuracy |
+
+Mode A uses the installed Claude CLI with the repository's `CLAUDE.md` and/or
+plugin skill file. It does not exercise the installed marketplace copy or
+Desktop gateway. A working CLI login is required; model calls cost money.
+`--spec both` runs 12 cases twice, for **24 model calls**. Start with one case
+if you want a smaller check, and choose a new ignored report path:
+
+```bash
+python3 fixtures/run_fixtures.py --case recorded-overlaps-autodetected --spec both --jobs 1 --json data/fixture-reports/2026-12-08-routing-smoke.json
+```
+
+That smoke check makes two model calls. Existing report files are rejected;
+use a fresh filename for another run. `--model` can pin a model for comparison.
+Do not silently treat login failures, timeouts or missing answers as passes.
+For Mode B in your actual agent, use a separate synthetic test chat and the
+fixture's fictional configuration; do not replace your real device registry.
+
+### Recorded results and limits
+
+The latest [recorded routing follow-up](#2026-12-07-provenance-follow-up)
+passed **24/24 on 2026-12-07**: 12 synthetic cases against each of the two entry
+points. It used a temporary Codex adapter with native tools disabled. It was
+a single-sample evaluation, not the public Claude runner, a new run of your
+current checkout, or proof of provider behavior, medical accuracy or model
+repeatability. The adapter and full reports were retained in ignored local
+storage; the narrative below records the method, findings and limitations.
+Earlier failures remain visible below and are superseded only where the
+follow-up explicitly says so.
+
+Routing conformance is also distinct from the
+[assessment regressions](#assessment-regressions-three-different-verification-levels),
+which have separate supplied-context, retrieval and arithmetic checks.
+
 ## Running them — Mode A, structured
 
 [`run_fixtures.py`](run_fixtures.py) runs every case as a headless `claude -p`

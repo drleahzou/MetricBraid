@@ -44,6 +44,21 @@ deduplicates observations, grades confidence, and preserves provenance before
 the AI reasons from them. [Start with your own export or pasted data](docs/2026-08-31-local-data-quick-start.md);
 add live connections later if useful.
 
+## Check the routing rules
+
+MetricBraid includes **12 adversarial routing cases** covering duplicate
+workouts, channel splits, unresolved conflicts and confidence. The latest
+[recorded routing evaluation](fixtures/README.md#2026-12-07-provenance-follow-up)
+passed **24/24 cases across two entry points on 2026-12-07**. That was a
+single-sample synthetic Codex evaluation, not a fresh result for this checkout
+or proof of live-provider accuracy.
+
+From a repository checkout, run `python3 fixtures/run_fixtures.py --self-test`
+for a free, offline check of the **grader**, with no model or provider calls.
+The [conformance guide](fixtures/README.md#check-your-checkout) explains how to
+check fixture consistency, evaluate model behavior separately, and verify
+your actual installation. An offline pass does not establish AI adherence.
+
 ---
 
 # Choose your setup

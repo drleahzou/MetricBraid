@@ -6,6 +6,23 @@ records, preserves provenance, checks relevant history and personal context,
 and validates recommendations and plan arithmetic before presenting them.
 Quick factual lookups stay brief.
 
+## Check the routing rules
+
+The [conformance guide](https://github.com/drleahzou/MetricBraid/blob/main/fixtures/README.md#check-your-checkout)
+provides 12 synthetic routing cases, free offline grader checks, and separate
+model/prose evaluation instructions. The latest
+[recorded routing evaluation](https://github.com/drleahzou/MetricBraid/blob/main/fixtures/README.md#2026-12-07-provenance-follow-up)
+passed 24/24 cases across two entry points on 2026-12-07, using a single-sample
+synthetic Codex evaluation. This is a historical result, not proof that your
+current model or installation passes.
+
+The runner requires a full repository checkout; it is not included in the
+installed plugin. Offline self-tests check the fixtures and grader, and model
+evaluations read the skill file in that checkout. Neither verifies your
+installed marketplace cache, live providers or native host setup. Follow the
+[Claude Code verification prompt](https://github.com/drleahzou/MetricBraid/blob/main/docs/2026-08-31-claude-code-quick-start.md#5-verify)
+for your installation.
+
 ## Platform support
 
 The skill loads in chat, Cowork and Claude Code. In chat, the init command
