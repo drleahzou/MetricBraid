@@ -172,6 +172,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         result = await instance.call("metricbraid_context", {})
         self.assertIn("No device registry configured", result.content[0].text)
         self.assertIn("## SAFETY BOUNDARY", result.content[0].text)
+        self.assertIn((REPO / gateway.FRAMEWORK).read_text(), result.content[0].text)
         self.assertEqual(len(instance.local_tools()), 6)
         result = await instance.call("metricbraid_reconnect", {"provider": "oura"})
         self.assertTrue(result.isError)
@@ -215,6 +216,22 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         (self.root / "framework/CLAUDE.md").write_text("changed")
         result = await instance.call("metricbraid_reference", {"path": "CLAUDE.md"})
         self.assertTrue(result.isError)
+
+    async def test_context_fails_closed_when_full_rules_are_missing_or_changed(self):
+        instance = await self.connected()
+        path = self.root / "framework" / gateway.FRAMEWORK
+        original = path.read_bytes()
+        path.write_text("Incomplete rules")
+        result = await instance.call("metricbraid_context", {})
+        self.assertTrue(result.isError)
+        self.assertNotIn("Incomplete rules", result.content[0].text)
+        path.unlink()
+        result = await instance.call("metricbraid_context", {})
+        self.assertTrue(result.isError)
+        path.write_bytes(original)
+        result = await instance.call("metricbraid_context", {})
+        self.assertFalse(result.isError)
+        self.assertIn((REPO / gateway.FRAMEWORK).read_text(), result.content[0].text)
 
     async def test_pagination_namespacing_concurrent_results_progress_and_errors(self):
         instance = await self.connected({name: self.parameters() for name in ("oura", "garmin")})
@@ -419,6 +436,9 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                     self.assertNotIn("999", result.content[0].text)
                     result = await client.call_tool("metricbraid_reference", {"path": "CLAUDE.md"})
                     self.assertEqual(result.content[0].text, (REPO / "CLAUDE.md").read_text())
+                    result = await client.call_tool("metricbraid_context", {})
+                    self.assertFalse(result.isError)
+                    self.assertIn((REPO / gateway.FRAMEWORK).read_text(), result.content[0].text)
                     result = await client.call_tool("metricbraid_reference", {"path": "../manifest.json"})
                     self.assertTrue(result.isError)
                     await client.send_ping()

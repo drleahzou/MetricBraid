@@ -1,6 +1,6 @@
 # Evidence
 
-Every routing rule in [`CLAUDE.md`](../CLAUDE.md) is backed by a dossier
+Every routing rule loaded through [`CLAUDE.md`](../CLAUDE.md) is backed by a dossier
 here. Each records the claim, the studies behind it, methodology and sample
 size, device generation, its grades on both confidence axes, and —
 critically — **what the evidence does not establish.**

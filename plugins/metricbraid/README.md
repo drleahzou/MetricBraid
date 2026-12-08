@@ -49,6 +49,13 @@ The init command:
    OAuth tokens renew during requests; environment and MCP definition changes
    still need a new client session.
 
+The project entry `CLAUDE.md` and its
+`spec/2026-12-08-routing-framework.md` companion are installed together. The
+skill also carries the matching full reference under `references/`. Read it
+in full before analysis; entry summaries are not substitutes. Missing or
+conflicting files block analysis, and existing project copies are preserved
+until you approve a reviewed update.
+
 The plugin is self-contained. For the manual authentication steps, see
 [`SETUP.md`](SETUP.md). The Oura OAuth helper is at
 [`scripts/oura_auth.py`](scripts/oura_auth.py).

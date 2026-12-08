@@ -47,6 +47,11 @@ gateway announces tool-list changes when discovery completes. A provider that
 exits becomes unavailable without waiting for a failed tool call. A transport
 reported as ready does not prove the provider account can return records.
 
+`metricbraid_context` returns the entry file **and the entire canonical routing
+framework** from `spec/2026-12-08-routing-framework.md`. Read both before
+analysis. A missing or changed bundled reference makes the call fail; reading
+only the small `CLAUDE.md` through `metricbraid_reference` is insufficient.
+
 For activity records, `metricbraid_deduplicate` performs local interval
 arithmetic and applies explicit event/channel decisions. Read the
 [deduplication contract](2026-12-08-deterministic-deduplication.md) before use.

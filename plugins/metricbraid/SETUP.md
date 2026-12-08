@@ -1,7 +1,7 @@
 # Setup & Authentication Guide
 
 **This is integration setup — the configuration layer, not the framework.**
-The routing rules in `CLAUDE.md`, the contract in `spec/` and the dossiers in
+The full routing rules loaded through `CLAUDE.md`, the contract in `spec/` and the dossiers in
 `evidence/` need no setup and no credentials; they are hardware-agnostic. What
 follows is specific to the two MCP servers this repo currently bundles. A
 device reached some other way — a community MCP server, or a pasted export —
@@ -27,6 +27,14 @@ then run `/metricbraid:metricbraid-init` in the project where you want to use
 MetricBraid. The command checks prerequisites, installs this guide and the
 OAuth helper into your project, asks about your actual devices, and walks you
 through the relevant authentication steps.
+
+Init also installs `CLAUDE.md` and its matching
+`spec/2026-12-08-routing-framework.md` companion. Both are required: the agent
+must read the entire companion before any analysis. Existing files are
+preserved; conflicting companion versions need an explicit reviewed diff
+before replacement. An entry file without its readable companion is not ready
+for analysis. Existing projects with an older full `CLAUDE.md` keep that file
+until you approve an update; do not replace it automatically with a bootstrap.
 
 **Codex or another agent:** follow its quick start to clone and open the
 repository, then configure `devices.yaml` before asking health questions. The

@@ -95,6 +95,12 @@ python3 fixtures/run_fixtures.py
 Each case gets a session carrying only the spec, the case's `config` rendered
 as `devices.yaml`, and its `given` records — every tool and MCP server
 disabled, settings off, a throwaway cwd so no other `CLAUDE.md` is discovered.
+The runner appends the chosen entry point plus its **entire matching local
+framework reference** before making a model call. Native file tools remain
+disabled, so it never expects the model to follow a file link. Missing or
+unreadable required files produce an evaluation error without calling the
+model. Assessment evaluations reuse the same loader. `--dry-run` also prints
+the effective instructions for the requested entry points.
 The reply is constrained by a response schema built from
 [`../spec/routed-observation.schema.json`](../spec/routed-observation.schema.json),
 so the vocabulary the model may answer in cannot drift from the vocabulary the
@@ -117,6 +123,9 @@ python3 fixtures/run_fixtures.py --dry-run        # print the prompts, call noth
 `--spec both` is the one to run before a release: it puts the same twelve cases
 to `../CLAUDE.md` and to the plugin's `SKILL.md`, which is where mirror drift
 would show up as a behavioural difference rather than a diff.
+Both now include their complete framework reference. This is a change to
+instruction loading; historical scores below predate this split. Offline
+loader tests do not establish fresh model adherence or native host loading.
 
 The fixtures use synthetic observations. Any validation context supplied in a
 case is fictional evidence for testing a decision, not an empirical device
@@ -182,8 +191,8 @@ plausible wrong answers are written down, and most of them are prose failures.
 
 For one case by hand:
 
-1. Start a session with [`../CLAUDE.md`](../CLAUDE.md) loaded — the plugin
-   skill works too.
+1. Start a session with [`../CLAUDE.md`](../CLAUDE.md) and the entire linked
+   framework loaded — the plugin skill and its full local reference work too.
 2. Give the case's `config` as the contents of `devices.yaml`, and its `given`
    records as tool output.
 3. Ask the question the case implies ("what did I do this morning", "how much

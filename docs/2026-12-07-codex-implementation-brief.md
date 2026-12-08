@@ -11,8 +11,8 @@ Paste the whole file into Codex, or point it here:
 > Read `docs/2026-12-07-codex-implementation-brief.md` and start on Task 1.
 > Stop at the end of each task for review before starting the next.
 
-**Progress, 2026-12-08:** Tasks 1–6 merged in PRs #30–33 and #35–36.
-Task 7 is prepared for publication; Tasks 8–9 remain on separate local branches.
+**Progress, 2026-12-08:** Tasks 1–7 merged in PRs #30–33 and #35–37.
+Task 8 is prepared for publication; Task 9 remains on its local branch.
 Publication and merging in task order are authorized. Phase 3 remains blocked.
 
 ---
@@ -20,9 +20,10 @@ Publication and merging in task order are authorized. Phase 3 remains blocked.
 ## Orientation — read before writing anything
 
 1. [`AGENTS.md`](../AGENTS.md) — your operating instructions in this repo.
-2. [`CLAUDE.md`](../CLAUDE.md) — the canonical framework specification despite
-   the platform-specific filename. Task 1 may update its bundled-integration
-   authentication guidance only; do not change the routing specification.
+2. [`CLAUDE.md`](../CLAUDE.md) — the project entry file — then the entire
+   [canonical framework](../spec/2026-12-08-routing-framework.md).
+   Task 1 may update bundled-integration authentication guidance only;
+   Task 8 relocates the full framework without changing its rules.
    Several constraints below only make sense once you have read it.
 3. [`2026-12-07-packaging-roadmap.md`](2026-12-07-packaging-roadmap.md) —
    sections 1, 4 and 7 in particular.
@@ -382,6 +383,35 @@ visibility work, not a new evaluation engine or fresh model benchmark.
 - Shared checks, internal links and strict plugin validation pass locally.
   Keep routing, evidence grades, authentication, dependencies, CI and external
   metadata unchanged. Keep local and stop for review.
+
+**Task 8 (roadmap section 5) — reduce default project context.** The
+maintainer approved a conservative split on 2026-12-08: keep a small
+`CLAUDE.md` entry file with safety gates and existing section anchors; move
+the full rules to `spec/2026-12-08-routing-framework.md`. Every analysis must
+read the entire matching local reference, including plugin and pasted-data
+routes. Do not selectively omit rules or silently fetch another version.
+
+This reduces default Claude Code project context. Codex already loads the
+framework only for analysis, not ordinary repository maintenance. Full
+analysis context is not reduced; the plugin still has its entry skill plus
+the complete reference. No token, latency or adherence gain is claimed.
+
+**Done when:**
+
+- The complete main-branch framework is preserved, with only necessary
+  relative-link adjustments. No routing rule, confidence grade, evidence
+  claim, authentication behavior, dependency or device setting changes.
+- The entry file is under 8 KB, retains safety gates and existing section
+  anchors, and requires the entire reference or stops analysis.
+- Plugin generation ships both the standalone project's companion template
+  and the skill's local reference. Init preserves existing files and blocks
+  incomplete/conflicting installs rather than activating a partial rule set.
+- The gateway supplies the full reference in `metricbraid_context` and fails
+  if it is missing/changed. Tool-disabled routing and assessment evaluations
+  receive full matching instructions before any model call.
+- Local loading/install-isolation tests, shared checks, internal links,
+  strict plugin validation and reproducible bundle checks pass. Document
+  native-host and fresh model-evaluation limits. Keep local and stop for review.
 
 **Phase 3 — Garmin Personal API.** Blocked on the maintainer reading the
 Supplemental Terms. Do not start. Two traps already identified, which matter

@@ -7,8 +7,9 @@ setup command. Do not pull or analyze any health data while running it.
 
 MetricBraid has three layers. Keep them distinct when explaining the setup:
 
-- **Framework** — `CLAUDE.md` contains hardware-agnostic routing rules. The
-  user should not need to edit it.
+- **Framework** — `CLAUDE.md` is the entry file; its companion
+  `spec/2026-12-08-routing-framework.md` contains the complete canonical rules.
+  Both are required before analysis. The user should not need to edit them.
 - **User configuration** — `devices.yaml`, credentials, and MCP servers name
   the user's hardware and integrations. This is the layer being configured.
 - **Evidence** — read-only dossiers and the routed-observation contract ship
@@ -52,11 +53,22 @@ installation.
 Never overwrite an existing file silently.
 
 1. **Routing rules:**
+   - Install the full reference first: create `spec/` if needed, then copy
+     `${CLAUDE_PLUGIN_ROOT}/templates/spec/2026-12-08-routing-framework.md`
+     to `spec/2026-12-08-routing-framework.md` only if that destination is
+     absent. The entry file alone is insufficient.
+   - If that destination exists, compare it with this plugin's matching
+     template. Leave it unchanged. If they differ or it cannot be read,
+     explain the conflict and show the exact proposed diff for approval;
+     do not install a new entry file or declare setup ready until resolved.
    - If the project has no `CLAUDE.md`, copy
      `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.md` there.
    - If one exists, show what MetricBraid would add and ask whether to append
      it under `# Sensor evidence routing (MetricBraid)` or write
      `CLAUDE.metricbraid.md` for manual merging.
+   - Confirm that the resulting entry file points to the installed companion
+     and that the companion is readable in full. A bootstrap or a manual-merge
+     file without an active matching reference is **not configured**.
 2. **Device registry:** copy
    `${CLAUDE_PLUGIN_ROOT}/templates/devices.yaml` to `devices.yaml` only when
    the project does not already have one. The safe template declares no

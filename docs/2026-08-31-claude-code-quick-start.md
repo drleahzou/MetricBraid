@@ -24,6 +24,11 @@ Run:
 
 Run init inside the project where you want to use MetricBraid.
 
+Init installs the `CLAUDE.md` entry file and its matching
+`spec/2026-12-08-routing-framework.md` companion. The entire companion is
+required before analysis. Missing or conflicting copies block analysis until
+resolved; existing project files are never silently replaced.
+
 ## 3. Authenticate selected data sources when needed
 
 Choose only the sources you use. Init checks their prerequisites and walks you
