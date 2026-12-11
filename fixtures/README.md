@@ -68,7 +68,21 @@ fixture's fictional configuration; do not replace your real device registry.
 
 ### Recorded results and limits
 
-The latest [recorded routing follow-up](#2026-12-07-provenance-follow-up)
+The [2026-12-08 merged-build evaluation](../docs/2026-12-08-robust-evaluation.md)
+passed 106/106 synthetic Codex scenarios: 48 routing, 20 supplied assessments,
+20 JSON-card retrieval assessments and 18 native mock-gateway workflows.
+Routing decisions agreed across both entry points and two repetitions. The
+record distinguishes the assistant prose audit from independent human review,
+documents calibration failures and a concurrency deviation, and retains the
+remaining Claude, interactive-host and live-provider verification gates. The
+reusable [Codex runner](run_codex_evaluation.py) is separate from the Claude
+runner below; its native mode needs the existing pinned MCP SDK environment.
+The record also documents the 2026-12-11 local review: native-grader false-pass
+gaps were fixed, all 106 retained outputs passed stricter offline regrading,
+and all 222 recorded CLI event streams passed parser replay without new model
+calls. Original reports and remaining release gates were preserved.
+
+The earlier [recorded routing follow-up](#2026-12-07-provenance-follow-up)
 passed **24/24 on 2026-12-07**: 12 synthetic cases against each of the two entry
 points. It used a temporary Codex adapter with native tools disabled. It was
 a single-sample evaluation, not the public Claude runner, a new run of your

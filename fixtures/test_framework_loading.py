@@ -31,7 +31,7 @@ class FrameworkLoadingTests(unittest.TestCase):
     def test_project_template_works_without_repository_or_plugin_paths(self):
         templates = ROOT / "plugins/metricbraid/templates"
         with tempfile.TemporaryDirectory() as directory:
-            project = Path(directory)
+            project = Path(directory).resolve()
             (project / "spec").mkdir()
             for source, target in ((templates / "CLAUDE.md", project / "CLAUDE.md"),
                                    (templates / "spec" / NAME, project / "spec" / NAME),
