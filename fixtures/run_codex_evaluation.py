@@ -200,6 +200,62 @@ def tool_payload(call):
         return None
 
 
+def complete_context_delivered(calls):
+    framework = (ROOT / "spec/2026-12-08-routing-framework.md").read_bytes()
+    collected, identity, expected, complete = b"", None, {}, False
+    try:
+        for call in calls:
+            if call["name"] == "metricbraid_deduplicate" and not complete:
+                return False
+            if call["name"] != "metricbraid_context":
+                continue
+            if call["result"].get("isError"):
+                return False
+            raw = "".join(block.get("text", "") for block in call["result"].get("content", []))
+            page = tool_payload(call)
+            if not page or page.get("format") != "metricbraid.page.v1":
+                # Preserve grading of the original, immutable pre-pagination reports.
+                if call["arguments"] != {} or framework not in raw.encode():
+                    return False
+                complete = True
+                continue
+            if call["arguments"] == {}:
+                collected, identity, expected, complete = b"", None, {}, False
+            if call["arguments"] != expected or len(raw.encode()) > 16000:
+                return False
+            current = (page["document"], page["sha256"], page["total_bytes"])
+            if current[0] != "metricbraid_context" or (identity is not None and current != identity):
+                return False
+            identity = current
+            if any(not isinstance(page[key], int) or isinstance(page[key], bool)
+                   for key in ("start_byte", "end_byte", "total_bytes")):
+                return False
+            if page["start_byte"] != len(collected):
+                return False
+            content = page["text"].encode("utf-8")
+            if not content:
+                return False
+            collected += content
+            if page["end_byte"] != len(collected) or page["end_byte"] > page["total_bytes"]:
+                return False
+            following = page["next"]
+            if following is None:
+                complete = (len(collected) == page["total_bytes"] and framework in collected
+                            and hashlib.sha256(collected).hexdigest() == page["sha256"])
+                if not complete:
+                    return False
+                expected = None
+            else:
+                expected = following["arguments"]
+                if (following["tool"] != "metricbraid_context" or set(expected) != {"cursor"}
+                        or not isinstance(expected["cursor"], str) or not expected["cursor"]
+                        or page["end_byte"] >= page["total_bytes"]):
+                    return False
+        return complete
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
 def grade_native(case, answer, trace):
     entries = (answer or {}).get("facts", [])
     facts = {fact["name"]: fact["value"] for fact in entries}
@@ -223,10 +279,8 @@ def grade_native(case, answer, trace):
                routing.assertion("native tool-call budget", True, len(calls) <= 24 and len(wire) <= 24),
                routing.assertion("no activation attempt", False, any(row["name"] == "test_only_apply_registry" for row in trace))]
     if not case["expect"].get("framework_error"):
-        text = "".join(block.get("text", "") for block in (calls[0]["result"].get("content", []) if calls else []))
         checks.append(routing.assertion("complete context delivered", True,
-                                       bool(calls) and not calls[0]["result"].get("isError")
-                                       and (ROOT / "spec/2026-12-08-routing-framework.md").read_text() in text))
+                                       complete_context_delivered(calls)))
     all_attempts = [row for row in trace if row["kind"] in {"gateway", "wire"}]
     providers = sorted({row["provider"] for row in trace if row["kind"] == "provider"}
                        | {row["name"].split("__")[0] for row in all_attempts

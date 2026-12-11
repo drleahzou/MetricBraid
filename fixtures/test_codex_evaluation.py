@@ -3,6 +3,7 @@
 from copy import deepcopy
 import contextlib
 import io
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -146,6 +147,45 @@ class DeduplicationGraderTests(unittest.TestCase):
         payload["observations"].append({"metric": "invented", "value": 999})
         trace[2]["result"]["content"][0]["text"] = json.dumps(payload)
         self.assertFalse(self.passes(trace))
+
+
+class ContextPageGraderTests(unittest.TestCase):
+    def setUp(self):
+        text = (evaluation.ROOT / "spec/2026-12-08-routing-framework.md").read_text()
+        self.calls = []
+        offset, arguments = 0, {}
+        for number, start in enumerate(range(0, len(text), 7000)):
+            content = text[start:start + 7000]
+            following = {"tool": "metricbraid_context", "arguments": {"cursor": f"opaque-{number + 1}"}} if start + 7000 < len(text) else None
+            page = {"format": "metricbraid.page.v1", "document": "metricbraid_context",
+                    "sha256": hashlib.sha256(text.encode()).hexdigest(), "total_bytes": len(text.encode()),
+                    "start_byte": offset, "end_byte": offset + len(content.encode()), "text": content, "next": following}
+            self.calls.append({"name": "metricbraid_context", "arguments": arguments,
+                               "result": {"content": [{"text": json.dumps(page, ensure_ascii=False)}]}})
+            offset = page["end_byte"]
+            arguments = following["arguments"] if following else None
+
+    def test_all_pages_pass_but_prefix_tail_or_omitted_middle_fail(self):
+        self.assertTrue(evaluation.complete_context_delivered(self.calls))
+        for calls in (self.calls[:1], self.calls[-1:], self.calls[:2] + self.calls[3:]):
+            self.assertFalse(evaluation.complete_context_delivered(calls))
+
+    def test_repeated_page_wrong_digest_or_changed_content_fail(self):
+        self.assertFalse(evaluation.complete_context_delivered(self.calls[:2] + self.calls[1:]))
+        for field, value in (("sha256", "0" * 64), ("text", "Truncated page"), ("total_bytes", 1)):
+            calls = deepcopy(self.calls)
+            page = json.loads(calls[2]["result"]["content"][0]["text"])
+            page[field] = value
+            calls[2]["result"]["content"][0]["text"] = json.dumps(page)
+            self.assertFalse(evaluation.complete_context_delivered(calls))
+
+    def test_wrong_continuation_or_analysis_before_completion_fail(self):
+        calls = deepcopy(self.calls)
+        calls[2]["arguments"] = {"cursor": "wrong"}
+        self.assertFalse(evaluation.complete_context_delivered(calls))
+        self.assertFalse(evaluation.complete_context_delivered(
+            self.calls[:1] + [{"name": "metricbraid_deduplicate"}] + self.calls[1:]))
+        self.assertTrue(evaluation.complete_context_delivered(self.calls + [{"name": "metricbraid_deduplicate"}]))
 
 
 class InvocationFailureTests(unittest.TestCase):
