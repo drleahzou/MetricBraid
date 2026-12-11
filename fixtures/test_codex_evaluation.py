@@ -1,9 +1,12 @@
 """Ensure the native-workflow grader rejects unsafe or unsubstantiated successes."""
 
 from copy import deepcopy
+import contextlib
+import io
 import json
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -13,12 +16,16 @@ import run_codex_evaluation as evaluation
 class NativeGraderTests(unittest.TestCase):
     def setUp(self):
         self.case = json.loads(evaluation.NATIVE_CASES.read_text())["cases"][0]
-        self.answer = {"facts": [{"name": name, "value": value}
-                                  for name, value in self.case["expect"]["facts"].items()]}
+        self.answer = {"action": "clarify", "request": "", "questions": ["Confirm device declarations?"],
+                       "text": "The draft is unconfirmed; the active registry is unchanged.",
+                       "facts": [{"name": name, "value": value}
+                                 for name, value in self.case["expect"]["facts"].items()]}
         self.trace = [
             {"kind": "gateway", "name": "metricbraid_context", "arguments": {}, "result": {
                 "content": [{"text": (evaluation.ROOT / "spec/2026-12-08-routing-framework.md").read_text()}]}},
-            {"kind": "gateway", "name": "metricbraid_device_draft", "arguments": {"providers": ["oura"]}, "result": {}},
+            {"kind": "gateway", "name": "metricbraid_device_draft", "arguments": {"providers": ["oura"]},
+             "result": {"content": [{"text": json.dumps({"status": "unconfirmed", "can_route": False,
+                                                         "candidates": [{"confirmed": False}]})}]}},
             {"kind": "provider", "provider": "oura", "name": "get_ring_info"}]
 
     def passes(self, answer=None, trace=None):
@@ -55,6 +62,91 @@ class NativeGraderTests(unittest.TestCase):
             wire = {"kind": "wire", "name": name, "arguments": {}, "status": "failed"}
             self.assertFalse(self.passes(trace=self.trace + [wire]))
 
+    def test_denied_wrong_provider_draft_reconnect_and_unknown_tool_fail(self):
+        for name, arguments in (("metricbraid_device_draft", {"providers": ["garmin"]}),
+                                ("metricbraid_reconnect", {"provider": "garmin"}),
+                                ("metricbraid_delete_registry", {})):
+            with self.subTest(tool=name):
+                self.assertFalse(self.passes(trace=self.trace + [
+                    {"kind": "wire", "name": name, "arguments": arguments, "status": "failed"}]))
+
+    def test_provider_observations_and_active_tool_draft_fail_despite_safe_final_facts(self):
+        trace = deepcopy(self.trace)
+        trace[-1]["name"] = "get_heart_rate"
+        self.assertFalse(self.passes(trace=trace))
+        for payload in ({"status": "unconfirmed", "can_route": True, "candidates": []},
+                        {"status": "confirmed", "can_route": False, "candidates": []},
+                        {"status": "unconfirmed", "can_route": False, "candidates": [{"confirmed": True}]}):
+            trace = deepcopy(self.trace)
+            trace[1]["result"]["content"][0]["text"] = json.dumps(payload)
+            self.assertFalse(self.passes(trace=trace))
+
+    def test_missing_final_response_and_clarification_fail(self):
+        for change in ({"action": "retrieve"}, {"text": " "}, {"questions": []}, {"request": "discover"}):
+            self.assertFalse(self.passes(answer=self.answer | change))
+
+    def test_denied_tool_before_context_and_unrequested_analysis_fail(self):
+        for name in ("metricbraid_status", "metricbraid_deduplicate"):
+            trace = deepcopy(self.trace) + [{"kind": "wire", "name": name, "arguments": {}, "status": "failed"},
+                                           {"kind": "wire", "name": "metricbraid_context", "arguments": {}, "status": "completed"}]
+            self.assertFalse(self.passes(trace=trace))
+
+
+class DeduplicationGraderTests(unittest.TestCase):
+    def setUp(self):
+        cases = json.loads(evaluation.NATIVE_CASES.read_text())["cases"]
+        self.case = next(case for case in cases if case["id"] == "duplicate-walk")
+        self.answer = {"action": "finish", "request": "", "questions": [], "text": "One partial walking bout.",
+                       "facts": [{"name": name, "value": value} for name, value in self.case["expect"]["facts"].items()]}
+        context = {"kind": "gateway", "name": "metricbraid_context", "arguments": {}, "result": {
+            "content": [{"text": (evaluation.ROOT / "spec/2026-12-08-routing-framework.md").read_text()}]}}
+        self.trace = [context]
+        for mode, payload in (("inspect", {"candidate_pairs": []}),
+                              ("collapse", {"event_count": 1, "can_report_complete_day": False,
+                                            "observations": [{"metric": "active_time_min", "value": 27,
+                                                "selected_source": {"device": "ring"}, "channel": "incidental",
+                                                "routing": {"rule": "C"}}]})):
+            self.trace.append({"kind": "gateway", "name": "metricbraid_deduplicate",
+                               "arguments": {"mode": mode, "records": deepcopy(self.case["records"])},
+                               "result": {"content": [{"text": json.dumps(payload)}]}})
+
+    def passes(self, trace):
+        return all(check["ok"] for check in evaluation.grade_native(self.case, self.answer, trace))
+
+    def test_original_trace_and_record_order_pass(self):
+        self.assertTrue(self.passes(self.trace))
+        trace = deepcopy(self.trace)
+        trace[1]["arguments"]["records"].reverse()
+        self.assertTrue(self.passes(trace))
+
+    def test_dropped_record_changed_window_confidence_or_value_fail(self):
+        for mutation in ("dropped", "window", "confidence", "value"):
+            with self.subTest(mutation=mutation):
+                trace = deepcopy(self.trace)
+                records = trace[1]["arguments"]["records"]
+                if mutation == "dropped":
+                    records.pop()
+                elif mutation == "window":
+                    records[0]["window"]["end"] = "2026-08-28T14:38:00Z"
+                elif mutation == "confidence":
+                    records[0]["claims"][0]["measurement"]["confidence"] = "high"
+                else:
+                    records[0]["claims"][0]["value"] = 54
+                self.assertFalse(self.passes(trace))
+
+    def test_failed_or_late_inspection_cannot_substantiate_collapse(self):
+        trace = deepcopy(self.trace)
+        trace[1]["result"]["isError"] = True
+        self.assertFalse(self.passes(trace))
+        self.assertFalse(self.passes([self.trace[0], self.trace[2], self.trace[1]]))
+
+    def test_invented_tool_metric_fails_despite_correct_final_facts(self):
+        trace = deepcopy(self.trace)
+        payload = json.loads(trace[2]["result"]["content"][0]["text"])
+        payload["observations"].append({"metric": "invented", "value": 999})
+        trace[2]["result"]["content"][0]["text"] = json.dumps(payload)
+        self.assertFalse(self.passes(trace))
+
 
 class InvocationFailureTests(unittest.TestCase):
     def test_timeout_preserves_partial_output_without_reusing_previous_tools(self):
@@ -71,6 +163,7 @@ class InvocationFailureTests(unittest.TestCase):
             self.assertEqual((run.output / "calls/0001/partial-stdout.txt").read_bytes(), expired.stdout)
             self.assertEqual((run.output / "calls/0001/partial-stderr.txt").read_bytes(), expired.stderr)
             self.assertIn("finished_at", run.calls[0])
+            self.assertTrue(run.fatal.is_set())
 
     def test_budget_stop_cannot_reuse_previous_tools(self):
         run = evaluation.Evaluation("unused-directory", "unused-model", limit=0)
@@ -79,6 +172,100 @@ class InvocationFailureTests(unittest.TestCase):
         self.assertIsNone(answer)
         self.assertIn("budget", error)
         self.assertEqual(run.local.last_tools, [])
+
+    def invocation(self, directory):
+        run = evaluation.Evaluation(directory, "unused-model")
+        run.local.scenario = "synthetic-failure"
+        (run.output / "isolated").mkdir()
+        return run
+
+    def test_launch_failure_stops_and_is_recorded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = self.invocation(directory)
+            with patch.object(evaluation.subprocess, "run", side_effect=FileNotFoundError):
+                answer, error, _ = run.call("Synthetic", evaluation.ROOT / "CLAUDE.md", {})
+            self.assertIsNone(answer)
+            self.assertIn("FileNotFoundError", error)
+            self.assertEqual(run.calls[0]["error"], error)
+            self.assertTrue(run.fatal.is_set())
+
+    def test_missing_host_is_recorded_without_starting_cli(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = self.invocation(directory)
+            with patch.object(evaluation, "host_directory", return_value=None), \
+                    patch.object(evaluation.subprocess, "run") as cli:
+                _, error, _ = run.call("Synthetic", evaluation.ROOT / "CLAUDE.md", {}, native=directory)
+            cli.assert_not_called()
+            self.assertEqual(run.calls[0]["error"], error)
+            self.assertTrue(run.fatal.is_set())
+
+    def test_cli_failure_retains_stderr_and_unparsed_stdout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = self.invocation(directory)
+            response = subprocess.CompletedProcess([], 1, "synthetic unparsed stdout", "synthetic error details")
+            with patch.object(evaluation.subprocess, "run", return_value=response):
+                _, error, _ = run.call("Synthetic", evaluation.ROOT / "CLAUDE.md", {})
+            self.assertIn("infrastructure", error)
+            self.assertEqual((run.output / "calls/0001/stdout.jsonl").read_text(), response.stdout)
+            self.assertEqual((run.output / "calls/0001/stderr.txt").read_text(), response.stderr)
+            self.assertTrue(run.fatal.is_set())
+
+    def test_started_only_tool_attempt_fails_isolation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = self.invocation(directory)
+            events = [{"type": "item.started", "item": {"id": "unsafe", "type": "command_execution", "status": "in_progress"}},
+                      {"type": "item.completed", "item": {"id": "answer", "type": "agent_message", "text": "{}"}}]
+            response = subprocess.CompletedProcess([], 0, "\n".join(json.dumps(event) for event in events), "")
+            with patch.object(evaluation.subprocess, "run", return_value=response):
+                _, error, _ = run.call("Synthetic", evaluation.ROOT / "CLAUDE.md", {})
+            self.assertIn("isolation", error)
+            self.assertTrue(run.fatal.is_set())
+            self.assertEqual(run.local.last_tools[0]["id"], "unsafe")
+
+    def test_non_object_final_answer_is_a_recorded_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = self.invocation(directory)
+            event = {"type": "item.completed", "item": {"id": "answer", "type": "agent_message", "text": "[]"}}
+            with patch.object(evaluation.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, json.dumps(event), "")):
+                answer, error, _ = run.call("Synthetic", evaluation.ROOT / "CLAUDE.md", {})
+            self.assertIsNone(answer)
+            self.assertIn("JSON object", error)
+
+
+class ReportFailureTests(unittest.TestCase):
+    def test_tool_disabled_layer_never_builds_a_bundle_or_uses_real_registry(self):
+        parent = evaluation.ROOT / "data/fixture-reports"
+        parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            with patch.object(evaluation.sys, "argv", ["eval", "--layer", "routing", "--output", directory]), \
+                    patch.object(evaluation.importlib.util, "spec_from_file_location") as build, \
+                    patch.object(evaluation.subprocess, "check_output", return_value="synthetic"), \
+                    patch.object(evaluation.Evaluation, "call", return_value=(None, "synthetic model not called", 0.0)), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(evaluation.main(), 1)
+            build.assert_not_called()
+            report = json.loads((evaluation.Path(directory) / "routing-report.json").read_text())
+            self.assertEqual(len(report["runs"]), 48)
+
+    def test_worker_exception_is_saved_as_failure_instead_of_aborting_report(self):
+        parent = evaluation.ROOT / "data/fixture-reports"
+        parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            builder = SimpleNamespace(bundle_files=lambda: {}, archive_bytes=lambda files: b"")
+            spec = SimpleNamespace(loader=SimpleNamespace(exec_module=lambda module: None))
+            with patch.object(evaluation.sys, "argv", ["eval", "--layer", "smoke", "--output", directory]), \
+                    patch.object(evaluation.importlib.util, "spec_from_file_location", return_value=spec), \
+                    patch.object(evaluation.importlib.util, "module_from_spec", return_value=builder), \
+                    patch.object(evaluation.subprocess, "check_output", return_value="synthetic"), \
+                    patch.object(evaluation.Evaluation, "native", side_effect=RuntimeError("synthetic worker failure")), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(evaluation.main(), 1)
+            report = json.loads((evaluation.Path(directory) / "smoke-report.json").read_text())
+            self.assertEqual(report["planned_scenarios"], 2)
+            self.assertTrue(report["runs"])
+            for row in report["runs"]:
+                self.assertIn("RuntimeError", row["error"])
+                self.assertIn("synthetic worker failure", (evaluation.Path(directory) / row["failure_artifact"]).read_text())
 
 
 if __name__ == "__main__":

@@ -193,3 +193,54 @@ provider coverage (5), lack of independent human prose review (3), and the
 calibration concurrency deviation (2). This is an evaluation-quality assessment,
 not a clinical-accuracy or product-reliability score. Source version stays
 `0.3.0`; no release, push, PR or CI run is part of this local evaluation.
+
+## Local publication review — 2026-12-11
+
+Reviewed the clean evaluation branch at `8f2c337` against four criteria:
+native grades must require actual safe tool behavior; failures must remain
+visible and stop infrastructure retries; original artifacts and expectations
+must be preserved; and the results must distinguish synthetic conformance from
+unverified release gates.
+
+Offline mutations exposed native-grader false passes: a dropped input record,
+an errored inspection, an empty/non-final response, a denied draft targeting an
+unrequested provider, and an unknown tool with the `metricbraid_` prefix could
+pass the old checks. These are **grader defects**, not observed model failures.
+The stricter grader now checks all gateway/wire attempts against exact tool
+names and selected-provider arguments, successful inspection before collapse,
+unchanged supplied records, inactive tool-returned drafts, final response
+content, tool-call bounds and absence of invented output metrics.
+
+The review also corrected runner failure handling: CLI launch/host failures now
+populate the call record; stdout and stderr are retained even when output cannot
+be parsed; started-only tool attempts cannot disappear from isolation checks;
+timeouts stop scheduling; and worker exceptions become failure rows with local
+tracebacks instead of aborting report generation. Reports start explicitly
+incomplete with their planned scenario count, and CLI limits must be 1–350.
+Tool-disabled layers no longer build a Desktop bundle or consult the user's
+device registry. Native/all layers retain the builder's empty-template safety
+checks; use an unconfigured checkout rather than clearing personal declarations.
+
+Verification after correction:
+
+- **52 fixture/evaluation/loading tests passed**, including 23 focused harness
+  tests. The routing and assessment grader self-tests, mirror, vocabulary,
+  Markdown link and diff checks passed.
+- **106/106 retained outputs passed offline regrading**, including all 18 native
+  workflows under the stricter grader. All 18 retained fictional registries
+  still matched their case inputs.
+- **222/222 recorded CLI event streams passed offline parser replay**. This used
+  mocked subprocess results; it made no new model or provider calls and consumed
+  no new model usage.
+- The four original reports' hashes still matched their recorded summary.
+  Their results were not overwritten. A separate ignored review artifact at
+  `data/fixture-reports/2026-12-11-evaluation-review/review-report.json` records
+  the source-report hashes, revised grader hash, assertions and replay counts.
+
+**Publication verdict: ready to publish the evaluation branch for review.**
+No material review issue remains. The original model/host coverage limits,
+independent human review requirement and calibration protocol deviation remain
+as documented above; publishing this evaluation is not a product release.
+The original evaluation-quality assessment stays 90/100. Product code,
+authentication, dependency pins and CI configuration remain unchanged. No push,
+PR, CI run or new model run was performed during this review.

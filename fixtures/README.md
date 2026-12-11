@@ -77,6 +77,10 @@ documents calibration failures and a concurrency deviation, and retains the
 remaining Claude, interactive-host and live-provider verification gates. The
 reusable [Codex runner](run_codex_evaluation.py) is separate from the Claude
 runner below; its native mode needs the existing pinned MCP SDK environment.
+The record also documents the 2026-12-11 local review: native-grader false-pass
+gaps were fixed, all 106 retained outputs passed stricter offline regrading,
+and all 222 recorded CLI event streams passed parser replay without new model
+calls. Original reports and remaining release gates were preserved.
 
 The earlier [recorded routing follow-up](#2026-12-07-provenance-follow-up)
 passed **24/24 on 2026-12-07**: 12 synthetic cases against each of the two entry

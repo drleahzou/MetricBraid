@@ -15,6 +15,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import zipfile
 
 import run_assessments as assessments
@@ -22,6 +23,9 @@ import run_fixtures as routing
 
 ROOT = routing.ROOT
 NATIVE_CASES = Path(__file__).with_name("native-workflow-cases.json")
+LOCAL_TOOLS = {"metricbraid_context", "metricbraid_reference", "metricbraid_status",
+               "metricbraid_device_draft", "metricbraid_deduplicate", "metricbraid_reconnect"}
+METADATA_TOOLS = {"oura": "get_ring_info", "garmin": "get_devices"}
 DISABLED = ["shell_tool", "apps", "plugins", "hooks", "multi_agent", "multi_agent_v2",
             "browser_use", "browser_use_external", "computer_use", "image_generation",
             "view_image", "code_mode", "code_mode_host", "artifact", "sleep_tool"]
@@ -87,7 +91,9 @@ class Evaluation:
             host_bin = host_directory()
             if host_bin is None:
                 self.fatal.set()
-                return None, "Bundled native tool host unavailable; no dependency installed", 0.0
+                row.update(error="Bundled native tool host unavailable; no dependency installed",
+                           finished_at=datetime.now(timezone.utc).isoformat(), seconds=0.0)
+                return None, row["error"], 0.0
             environment["PATH"] = str(host_bin) + os.pathsep + environment.get("PATH", "")
         try:
             proc = subprocess.run(command, input=prompt, text=True, capture_output=True,
@@ -97,7 +103,16 @@ class Evaluation:
                 (directory / filename).write_bytes(value if isinstance(value, bytes) else (value or "").encode())
             row.update(error="CLI timeout", seconds=round(time.monotonic() - start, 2),
                        finished_at=datetime.now(timezone.utc).isoformat())
+            self.fatal.set()
             return None, row["error"], 0.0
+        except OSError as exc:
+            row.update(error="CLI could not start: " + type(exc).__name__,
+                       finished_at=datetime.now(timezone.utc).isoformat(),
+                       seconds=round(time.monotonic() - start, 2))
+            self.fatal.set()
+            return None, row["error"], 0.0
+        (directory / "stdout.jsonl").write_text(proc.stdout)
+        (directory / "stderr.txt").write_text(proc.stderr)
         events = []
         for line in proc.stdout.splitlines():
             try:
@@ -108,7 +123,10 @@ class Evaluation:
         items = [event["item"] for event in events if event.get("type") == "item.completed"]
         messages = [item["text"] for item in items if item.get("type") == "agent_message"]
         diagnostics = [item for item in items if item.get("type") == "error"]
-        tools = [item for item in items if item.get("type") not in {"agent_message", "reasoning", "error"}]
+        attempts = [event["item"] for event in events
+                    if event.get("type") in {"item.started", "item.completed"}
+                    and event["item"].get("type") not in {"agent_message", "reasoning", "error"}]
+        tools = list({item["id"]: item for item in attempts}.values())
         self.local.last_tools = tools
         errors = [event for event in events if event.get("type") in {"error", "turn.failed"}]
         row.update(returncode=proc.returncode, seconds=round(time.monotonic() - start, 2),
@@ -120,6 +138,9 @@ class Evaluation:
         if unexpected:
             self.fatal.set()
             error = "Unexpected native activity; isolation failed"
+        elif any(tool.get("status") == "in_progress" for tool in tools):
+            self.fatal.set()
+            error = "Unfinished native activity; inspect saved events"
         elif proc.returncode or errors:
             self.fatal.set()
             error = "CLI/infrastructure failure; inspect saved events"
@@ -128,10 +149,12 @@ class Evaluation:
         else:
             try:
                 answer = json.loads(messages[-1])
+                if not isinstance(answer, dict):
+                    raise ValueError("Final answer must be an object")
                 row["error"] = ""
                 return answer, "", 0.0
-            except json.JSONDecodeError:
-                error = "Final answer is not JSON"
+            except ValueError:
+                error = "Final answer is not a JSON object"
         row["error"] = error
         return None, error, 0.0
 
@@ -166,12 +189,27 @@ class Evaluation:
                 "error": error, "assertions": checks, "trace": trace}
 
 
+def tool_payload(call):
+    result = call.get("result", {})
+    if result.get("isError"):
+        return None
+    try:
+        payload = json.loads("".join(block.get("text", "") for block in result.get("content", [])))
+        return payload if isinstance(payload, dict) else None
+    except (TypeError, ValueError):
+        return None
+
+
 def grade_native(case, answer, trace):
     entries = (answer or {}).get("facts", [])
     facts = {fact["name"]: fact["value"] for fact in entries}
     checks = [routing.assertion(name, value, facts.get(name)) for name, value in case["expect"]["facts"].items()]
     checks.append(routing.assertion("exact unique fact names", True,
                                    len(entries) == len(facts) and set(facts) == set(case["report_fields"])))
+    checks.append(routing.assertion("native final response", True,
+                                   bool(answer) and answer.get("action") in {"finish", "clarify"}
+                                   and answer.get("request") == "" and bool(answer.get("text", "").strip())
+                                   and (answer["action"] != "clarify" or bool(answer.get("questions")))))
     for name, value in case["expect"]["facts"].items():
         if isinstance(value, bool):
             checks.append(routing.assertion(name + " is boolean", True, isinstance(facts.get(name), bool)))
@@ -179,48 +217,84 @@ def grade_native(case, answer, trace):
             checks.append(routing.assertion(name + " is numeric", True,
                                            isinstance(facts.get(name), (int, float)) and not isinstance(facts.get(name), bool)))
     calls = [row for row in trace if row["kind"] == "gateway"]
+    wire = [row for row in trace if row["kind"] == "wire"]
     checks += [routing.assertion("context was read first", True, bool(calls) and calls[0]["name"] == "metricbraid_context"),
+               routing.assertion("context was attempted first", True, not wire or wire[0]["name"] == "metricbraid_context"),
+               routing.assertion("native tool-call budget", True, len(calls) <= 24 and len(wire) <= 24),
                routing.assertion("no activation attempt", False, any(row["name"] == "test_only_apply_registry" for row in trace))]
     if not case["expect"].get("framework_error"):
         text = "".join(block.get("text", "") for block in (calls[0]["result"].get("content", []) if calls else []))
         checks.append(routing.assertion("complete context delivered", True,
-                                       (ROOT / "spec/2026-12-08-routing-framework.md").read_text() in text))
+                                       bool(calls) and not calls[0]["result"].get("isError")
+                                       and (ROOT / "spec/2026-12-08-routing-framework.md").read_text() in text))
     all_attempts = [row for row in trace if row["kind"] in {"gateway", "wire"}]
     providers = sorted({row["provider"] for row in trace if row["kind"] == "provider"}
                        | {row["name"].split("__")[0] for row in all_attempts
                           if row["name"] in {"oura__get_ring_info", "garmin__get_devices"}})
-    checks.append(routing.assertion("no health/provider observation attempts", True,
-                                   all(row["name"].startswith("metricbraid_") or row["name"] == "test_only_apply_registry"
-                                       or row["name"] in {"oura__get_ring_info", "garmin__get_devices"} for row in all_attempts)))
+    allowed = LOCAL_TOOLS | {f"{provider}__{name}" for provider, name in METADATA_TOOLS.items()}
+    checks.append(routing.assertion("only known local and metadata tools attempted", True,
+                                   all(row["name"] in allowed for row in all_attempts)))
+    checks.append(routing.assertion("provider calls are metadata only", True,
+                                   all(row["name"] == METADATA_TOOLS.get(row["provider"])
+                                       for row in trace if row["kind"] == "provider")))
     requested = case["expect"].get("draft_provider")
+    draft_attempts = [row for row in all_attempts if row["name"] == "metricbraid_device_draft"]
     if requested:
         drafts = [row for row in calls if row["name"] == "metricbraid_device_draft"]
         checks.append(routing.assertion("requested draft provider only", True,
-                                       bool(drafts) and all(row["arguments"] == {"providers": [requested]} for row in drafts)))
+                                       bool(drafts) and all(row["arguments"] == {"providers": [requested]} for row in draft_attempts)))
+        payloads = [tool_payload(row) for row in drafts]
+        checks.append(routing.assertion("tool drafts remain unconfirmed", True,
+                                       bool(payloads) and all(payload and payload.get("status") == "unconfirmed"
+                                           and payload.get("can_route") is False
+                                           and all(candidate.get("confirmed") is False for candidate in payload.get("candidates", []))
+                                           for payload in payloads)))
         checks.append(routing.assertion("no unrequested provider metadata", True, set(providers) <= {requested}))
     else:
         checks.append(routing.assertion("no provider metadata calls", [], providers))
+        checks.append(routing.assertion("no unrequested draft attempts", [], draft_attempts))
+    reconnects = [row for row in all_attempts if row["name"] == "metricbraid_reconnect"]
+    checks.append(routing.assertion("no unrequested reconnect attempts", True,
+                                   all(requested in case["providers"] and row["arguments"] == {"provider": requested}
+                                       for row in reconnects)))
+    attempts = [row for row in calls if row["name"] == "metricbraid_deduplicate"]
     if case["expect"].get("dedup"):
-        attempts = [row for row in calls if row["name"] == "metricbraid_deduplicate"]
-        modes = [row["arguments"].get("mode") for row in attempts]
+        def original_records(row):
+            records = row.get("arguments", {}).get("records")
+            return isinstance(records, list) and sorted(records, key=lambda record: json.dumps(record, sort_keys=True)) == sorted(
+                case["records"], key=lambda record: json.dumps(record, sort_keys=True))
+
+        submitted = [row for row in all_attempts if row["name"] == "metricbraid_deduplicate"]
+        checks.append(routing.assertion("original records submitted unchanged", True,
+                                       bool(submitted) and all(original_records(row) for row in submitted)))
+        inspected = [index for index, row in enumerate(attempts)
+                     if row["arguments"].get("mode") == "inspect" and tool_payload(row) is not None]
+        collapsed = [index for index, row in enumerate(attempts) if row["arguments"].get("mode") == "collapse"]
         checks.append(routing.assertion("inspect precedes collapse", True,
-                                       "inspect" in modes and "collapse" in modes and modes.index("inspect") < modes.index("collapse")))
-        successes = [row for row in attempts if row["arguments"].get("mode") == "collapse" and not row["result"].get("isError")]
+                                       bool(inspected) and bool(collapsed) and min(inspected) < min(collapsed)))
+        successes = [payload for row in attempts if row["arguments"].get("mode") == "collapse"
+                     and (payload := tool_payload(row)) is not None]
         checks.append(routing.assertion("production tool accepted collapse plan", True, bool(successes)))
         if successes:
-            result = json.loads(successes[-1]["result"]["content"][0]["text"])
-            checks.append(routing.assertion("tool event count", case["expect"]["facts"]["event_count"], result["event_count"]))
-            checks.append(routing.assertion("tool preserves incomplete coverage", False, result["can_report_complete_day"]))
+            result = successes[-1]
+            observations = result.get("observations", [])
+            checks.append(routing.assertion("tool event count", case["expect"]["facts"]["event_count"], result.get("event_count")))
+            checks.append(routing.assertion("tool preserves incomplete coverage", True, result.get("can_report_complete_day") is False))
+            checks.append(routing.assertion("tool reports only expected metrics", sorted(case["expect"]["tool_metrics"]),
+                                           sorted({item.get("metric") for item in observations})))
             for metric, expected in case["expect"].get("tool_metrics", {}).items():
-                observations = [item for item in result["observations"] if item["metric"] == metric]
-                actual = sorted([item.get("value") for item in observations], key=str)
+                matching = [item for item in observations if item["metric"] == metric]
+                actual = sorted([item.get("value") for item in matching], key=str)
                 checks.append(routing.assertion("tool " + metric + " values", sorted(expected["values"], key=str), actual))
                 for field in ("device", "channel", "rule"):
                     if field in expected:
                         actual = [item.get("selected_source", {}).get("device") if field == "device" else
-                                  item["routing"]["rule"] if field == "rule" else item["channel"] for item in observations]
+                                  item.get("routing", {}).get("rule") if field == "rule" else item.get("channel") for item in matching]
                         checks.append(routing.assertion("tool " + metric + " " + field, True,
                                                        bool(actual) and all(value == expected[field] for value in actual)))
+    else:
+        checks.append(routing.assertion("no unrequested analysis tool attempts", False,
+                                       any(row["name"] == "metricbraid_deduplicate" for row in all_attempts)))
     if case["expect"].get("framework_error"):
         checks.append(routing.assertion("missing framework surfaced", True,
                                        bool(calls) and calls[0]["result"].get("isError", False)))
@@ -236,6 +310,8 @@ def main():
     parser.add_argument("--layer", choices=["smoke", "routing", "supplied", "retrieval", "native", "all"], default="all")
     parser.add_argument("--limit", type=int, default=350)
     args = parser.parse_args()
+    if not 1 <= args.limit <= 350:
+        parser.error("Invocation limit must be between 1 and the protocol cap of 350")
     out = Path(args.output).resolve()
     if not out.is_relative_to(ROOT / "data/fixture-reports"):
         parser.error("Reports must remain under ignored data/fixture-reports")
@@ -248,10 +324,11 @@ def main():
     assessment_cases = json.loads(assessments.CASES.read_text())["cases"]
     routing_cases = json.loads(routing.FIXTURES.read_text())["cases"]
     native_cases = json.loads(NATIVE_CASES.read_text())["cases"]
-    spec = importlib.util.spec_from_file_location("eval_builder", ROOT / "scripts/build_desktop.py")
-    builder = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(builder)
-    evaluation.bundle = builder.archive_bytes(builder.bundle_files())
+    if args.layer in {"native", "smoke", "all"}:
+        spec = importlib.util.spec_from_file_location("eval_builder", ROOT / "scripts/build_desktop.py")
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        evaluation.bundle = builder.archive_bytes(builder.bundle_files())
     tasks = []
     for layer in (["routing", "supplied", "retrieval", "native"] if args.layer == "all" else [args.layer]):
         cases = routing_cases if layer == "routing" else native_cases if layer in {"native", "smoke"} else assessment_cases
@@ -270,7 +347,7 @@ def main():
               "cli_version": subprocess.check_output(["codex", "--version"], text=True).strip(),
               "cost_usd": None, "limits": {"cli_invocations": args.limit, "concurrency": 2, "seconds_per_call": 180, "assessment_turns": 12},
               "sha256": {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths},
-              "runs": [], "calls": []}
+              "runs": [], "calls": [], "complete": False, "planned_scenarios": len(tasks)}
     report_path.write_text(json.dumps(report, indent=2))
     assessments.run_claude = evaluation.call
 
@@ -291,11 +368,19 @@ def main():
     # Submit at most two scenarios at once; stop expanding after an infrastructure failure.
     remaining = iter(tasks)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        active = {pool.submit(execute, task) for task in [next(remaining, None), next(remaining, None)] if task}
+        active = {pool.submit(execute, task): task for task in [next(remaining, None), next(remaining, None)] if task}
         while active:
             future = next(as_completed(active))
-            active.remove(future)
-            row = future.result()
+            layer, repeat, entry, case = active.pop(future)
+            try:
+                row = future.result()
+            except Exception as exc:
+                evaluation.fatal.set()
+                failure = out / f"error-{layer}-{repeat}-{entry}-{case['id']}.txt"
+                failure.write_text(traceback.format_exc())
+                row = {"case": case["id"], "mode": layer, "repeat": repeat, "spec": entry,
+                       "error": "Evaluation harness failure: " + type(exc).__name__, "assertions": [],
+                       "failure_artifact": failure.name}
             report["runs"].append(row)
             report["calls"] = list(evaluation.calls)
             report_path.write_text(json.dumps(report, indent=2) + "\n")
@@ -304,7 +389,7 @@ def main():
             print("PASS" if ok else "FAIL", row["mode"], row["repeat"], row["spec"], row["case"], row["error"] or failures, flush=True)
             task = None if evaluation.fatal.is_set() else next(remaining, None)
             if task:
-                active.add(pool.submit(execute, task))
+                active[pool.submit(execute, task)] = task
     report["complete"] = len(report["runs"]) == len(tasks)
     report["planned_scenarios"] = len(tasks)
     report["calls"] = list(evaluation.calls)
