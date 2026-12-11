@@ -164,15 +164,39 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(provider.state, "ready")
         return instance
 
+    async def read_pages(self, call, tool, arguments):
+        collected, pages, following = b"", [], {"tool": tool, "arguments": arguments}
+        while following:
+            result = await call(following["tool"], following["arguments"])
+            self.assertFalse(result.isError, result.content[0].text)
+            self.assertLessEqual(len(result.content[0].text.encode()), 16000)
+            page = json.loads(result.content[0].text)
+            self.assertEqual(page["format"], "metricbraid.page.v1")
+            self.assertEqual(page["start_byte"], len(collected))
+            self.assertIn("read ALL", page["read_requirement"])
+            collected += page["text"].encode()
+            self.assertEqual(page["end_byte"], len(collected))
+            if pages:
+                self.assertEqual(page["sha256"], pages[0]["sha256"])
+                self.assertEqual(page["document"], pages[0]["document"])
+                self.assertEqual(page["total_bytes"], pages[0]["total_bytes"])
+            pages.append(page)
+            self.assertLess(len(pages), 1000)
+            following = page["next"]
+        self.assertEqual(len(collected), pages[0]["total_bytes"])
+        self.assertEqual(hashlib.sha256(collected).hexdigest(), pages[0]["sha256"])
+        return collected.decode(), pages
+
     async def test_local_only_never_starts_a_provider_or_reads_health_data(self):
         instance = gateway.Gateway(self.root, env={})
         await instance.start()
         self.addAsyncCleanup(instance.close)
         self.assertTrue(all(provider.task is None for provider in instance.providers.values()))
-        result = await instance.call("metricbraid_context", {})
-        self.assertIn("No device registry configured", result.content[0].text)
-        self.assertIn("## SAFETY BOUNDARY", result.content[0].text)
-        self.assertIn((REPO / gateway.FRAMEWORK).read_text(), result.content[0].text)
+        text, pages = await self.read_pages(instance.call, "metricbraid_context", {})
+        self.assertIn("No device registry configured", text)
+        self.assertIn("## SAFETY BOUNDARY", text)
+        self.assertIn((REPO / gateway.FRAMEWORK).read_text(), text)
+        self.assertGreater(len(pages), 1)
         self.assertEqual(len(instance.local_tools()), 6)
         result = await instance.call("metricbraid_reconnect", {"provider": "oura"})
         self.assertTrue(result.isError)
@@ -231,7 +255,73 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         path.write_bytes(original)
         result = await instance.call("metricbraid_context", {})
         self.assertFalse(result.isError)
-        self.assertIn((REPO / gateway.FRAMEWORK).read_text(), result.content[0].text)
+        text, _ = await self.read_pages(instance.call, "metricbraid_context", {})
+        self.assertIn((REPO / gateway.FRAMEWORK).read_text(), text)
+
+    async def test_reference_pages_reassemble_exact_canonical_bytes(self):
+        instance = await self.connected()
+        for name in (gateway.FRAMEWORK, "CLAUDE.md"):
+            text, pages = await self.read_pages(instance.call, "metricbraid_reference", {"path": name})
+            self.assertEqual(text.encode(), (REPO / name).read_bytes())
+            self.assertEqual(pages[0]["document"], name)
+            if name == gateway.FRAMEWORK:
+                self.assertGreater(len(pages), 1)
+
+    async def test_large_registry_is_paged_and_changes_invalidate_continuation(self):
+        registry = self.root / "fictional.yaml"
+        registry.write_text("devices: []\n# " + "x" * 100000)
+        instance = await self.connected(env={"METRICBRAID_DEVICES_FILE": str(registry)})
+        text, _ = await self.read_pages(instance.call, "metricbraid_context", {})
+        self.assertIn(registry.read_text(), text)
+        page = json.loads((await instance.call("metricbraid_context", {})).content[0].text)
+        registry.write_text("devices: []\n# corrected fictional declarations")
+        result = await instance.call("metricbraid_context", page["next"]["arguments"])
+        self.assertTrue(result.isError)
+        self.assertIn("stale page cursor", result.content[0].text)
+        text, _ = await self.read_pages(instance.call, "metricbraid_context", {})
+        self.assertIn(registry.read_text(), text)
+
+    async def test_changed_or_missing_framework_after_first_page_stops_loading(self):
+        instance = await self.connected()
+        page = json.loads((await instance.call("metricbraid_context", {})).content[0].text)
+        path = self.root / "framework" / gateway.FRAMEWORK
+        path.write_text("Not the complete framework")
+        result = await instance.call("metricbraid_context", page["next"]["arguments"])
+        self.assertTrue(result.isError)
+        self.assertNotIn("Not the complete framework", result.content[0].text)
+        path.unlink()
+        self.assertTrue((await instance.call("metricbraid_context", page["next"]["arguments"])).isError)
+
+    async def test_empty_full_reference_fails_even_with_matching_index(self):
+        instance = await self.connected()
+        (self.root / "framework" / gateway.FRAMEWORK).write_bytes(b"")
+        instance.index[gateway.FRAMEWORK] = hashlib.sha256(b"").hexdigest()
+        self.assertTrue((await instance.call("metricbraid_context", {})).isError)
+        self.assertTrue((await instance.call("metricbraid_reference", {"path": gateway.FRAMEWORK})).isError)
+
+    async def test_cursors_cannot_cross_documents_or_skip_beyond_end(self):
+        instance = await self.connected()
+        page = json.loads((await instance.call("metricbraid_context", {})).content[0].text)
+        cursor = page["next"]["arguments"]["cursor"]
+        result = await instance.call("metricbraid_reference", {"path": gateway.FRAMEWORK, "cursor": cursor})
+        self.assertTrue(result.isError)
+        for bad in (False, "", "not-a-cursor", cursor.split(":")[0] + ":999999999", cursor.split(":")[0] + ":-1"):
+            self.assertTrue((await instance.call("metricbraid_context", {"cursor": bad})).isError)
+
+    async def test_utf8_and_escaped_content_are_lossless_and_bounded(self):
+        for text in ("a" * 7999 + "🧬é歩" * 6000, "\x00\n\t\\\"" * 10000):
+            def page_call(tool, arguments):
+                return gateway.text_page(text, "fictional", tool, {}, arguments.get("cursor"))
+
+            async def read(tool, arguments):
+                return page_call(tool, arguments)
+
+            actual, _ = await self.read_pages(read, "metricbraid_context", {})
+            self.assertEqual(actual, text)
+        result = gateway.text_page("🧬" * 3000, "fictional", "metricbraid_context", {})
+        cursor = json.loads(result.content[0].text)["next"]["arguments"]["cursor"]
+        with self.assertRaises(gateway.PageError):
+            gateway.text_page("🧬" * 3000, "fictional", "metricbraid_context", {}, cursor.split(":")[0] + ":1")
 
     async def test_pagination_namespacing_concurrent_results_progress_and_errors(self):
         instance = await self.connected({name: self.parameters() for name in ("oura", "garmin")})
@@ -434,11 +524,10 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                     result = await client.call_tool("metricbraid_deduplicate", payload)
                     self.assertTrue(result.isError)
                     self.assertNotIn("999", result.content[0].text)
-                    result = await client.call_tool("metricbraid_reference", {"path": "CLAUDE.md"})
-                    self.assertEqual(result.content[0].text, (REPO / "CLAUDE.md").read_text())
-                    result = await client.call_tool("metricbraid_context", {})
-                    self.assertFalse(result.isError)
-                    self.assertIn((REPO / gateway.FRAMEWORK).read_text(), result.content[0].text)
+                    text, _ = await self.read_pages(client.call_tool, "metricbraid_reference", {"path": "CLAUDE.md"})
+                    self.assertEqual(text, (REPO / "CLAUDE.md").read_text())
+                    text, _ = await self.read_pages(client.call_tool, "metricbraid_context", {})
+                    self.assertIn((REPO / gateway.FRAMEWORK).read_text(), text)
                     result = await client.call_tool("metricbraid_reference", {"path": "../manifest.json"})
                     self.assertTrue(result.isError)
                     await client.send_ping()

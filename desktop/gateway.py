@@ -23,9 +23,21 @@ from device_draft import METADATA_TOOLS, candidates_from_metadata, draft_result
 
 ROOT = Path(__file__).resolve().parent
 FRAMEWORK = "spec/2026-12-08-routing-framework.md"
+PAGE_BYTES = 8000
+MAX_PAGE_BYTES = 16000
+PAGE_FORMAT = "metricbraid.page.v1"
+READ_REQUIREMENT = (
+    "Before analysis, read ALL text pages from byte 0 through total_bytes with the same sha256. "
+    "Follow next exactly until null. A final page alone is insufficient. "
+    "If any page is missing, changed or truncated, stop analysis; never use a summary or partial framework."
+)
 INSTRUCTIONS = (
     "Before analysing observations, call metricbraid_context to read the configured "
     "device registry, entry file and complete canonical MetricBraid framework. "
+    "Context and reference results are bounded JSON pages. Start without a cursor, then "
+    "follow every next.tool/next.arguments until next is null. Read all text, in contiguous "
+    "start_byte/end_byte order from 0 through total_bytes with the same document and sha256; "
+    "a last page or page headers alone do not satisfy the full-framework requirement. "
     "If that full reference is unavailable, stop analysis; never route from the entry file alone. "
     "Read relevant dossiers with "
     "metricbraid_reference. Hardware must be user-declared, never inferred from tools. "
@@ -43,6 +55,43 @@ INSTRUCTIONS = (
 
 def text_result(text, *, error=False):
     return types.CallToolResult(content=[types.TextContent(type="text", text=text)], isError=error)
+
+
+class PageError(ValueError):
+    """A safe continuation failure; never include document content in errors."""
+
+
+def text_page(text, document, tool, arguments, cursor=None):
+    data = text.encode("utf-8")
+    digest = hashlib.sha256(data).hexdigest()
+    scope = hashlib.sha256((document + "\0" + digest).encode()).hexdigest()
+    start = 0
+    if cursor is not None:
+        if not isinstance(cursor, str) or len(cursor) > 128:
+            raise PageError("Invalid page cursor. Restart this document without a cursor and read all pages.")
+        supplied, separator, position = cursor.partition(":")
+        if (not separator or supplied != scope or not position.isascii() or not position.isdigit()
+                or not 0 <= int(position) < len(data)):
+            raise PageError("Invalid or stale page cursor. Restart this document without a cursor and read all pages.")
+        start = int(position)
+        if data[start] & 0xC0 == 0x80:
+            raise PageError("Invalid UTF-8 page boundary. Restart this document without a cursor and read all pages.")
+    length = PAGE_BYTES
+    while length >= 4:
+        end = min(start + length, len(data))
+        while end < len(data) and end > start and data[end] & 0xC0 == 0x80:
+            end -= 1
+        following = {"tool": tool, "arguments": arguments | {"cursor": f"{scope}:{end}"}} if end < len(data) else None
+        page = {"format": PAGE_FORMAT, "document": document, "sha256": digest,
+                "start_byte": start, "end_byte": end, "total_bytes": len(data),
+                "text": data[start:end].decode("utf-8"), "next": following,
+                "read_requirement": READ_REQUIREMENT}
+        encoded = json.dumps(page, ensure_ascii=False, separators=(",", ":"))
+        if len(encoded.encode("utf-8")) <= MAX_PAGE_BYTES:
+            return text_result(encoded)
+        # Escaping control characters can expand otherwise short page text.
+        length //= 2
+    raise PageError("Page metadata exceeds the response limit. Stop analysis and report this loading failure.")
 
 
 def proxy_name(provider, name):
@@ -229,6 +278,8 @@ class Gateway:
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != self.index[name]:
             raise ValueError("Bundled reference changed; rebuild or reinstall the bundle")
+        if name == FRAMEWORK and not data.strip():
+            raise ValueError("Complete framework is empty; stop analysis")
         return data.decode("utf-8")
 
     def registry(self):
@@ -275,6 +326,8 @@ class Gateway:
 
     def local_tools(self):
         empty = {"type": "object", "properties": {}, "additionalProperties": False}
+        cursor = {"type": "string", "minLength": 1, "maxLength": 128,
+                  "description": "Omit for the first page; thereafter copy next.arguments.cursor exactly."}
         return [
             types.Tool(
                 name="metricbraid_deduplicate",
@@ -287,12 +340,17 @@ class Gateway:
             types.Tool(
                 name="metricbraid_context",
                 description=("Read the user-selected registry and canonical operating rules before "
-                             "analysis; no device detection or file writes."),
-                inputSchema=empty),
+                             "analysis in bounded pages. Start without cursor; follow every next request "
+                             "and read all text through next=null before analysis. No partial-framework fallback, "
+                             "device detection or file writes."),
+                inputSchema={"type": "object", "properties": {"cursor": cursor}, "additionalProperties": False}),
             types.Tool(
                 name="metricbraid_reference",
-                description="Read an unchanged bundled framework, evidence, specification, template, or setup file.",
-                inputSchema={"type": "object", "properties": {"path": {"type": "string", "enum": sorted(self.index)}},
+                description=("Read an unchanged bundled reference in bounded pages. Start with path only, "
+                             "then follow every next request and read all text until next=null. "
+                             "Never analyse from an incomplete framework or reference."),
+                inputSchema={"type": "object", "properties": {"path": {"type": "string", "enum": sorted(self.index)},
+                                                              "cursor": cursor},
                              "required": ["path"], "additionalProperties": False}),
             types.Tool(
                 name="metricbraid_device_draft",
@@ -365,10 +423,14 @@ class Gateway:
                     registry = f"Registry unavailable: {error}. Do not route wearable data."
                 entry = self.reference("CLAUDE.md")
                 framework = self.reference(FRAMEWORK)
-                return text_result(registry + "\n\n# Project entry file\n\n" + entry
-                                   + "\n\n# Complete canonical operating rules\n\n" + framework)
+                if not entry.strip():
+                    raise ValueError("Project entry file is empty; stop analysis")
+                text = (registry + "\n\n# Project entry file\n\n" + entry
+                        + "\n\n# Complete canonical operating rules\n\n" + framework)
+                return text_page(text, "metricbraid_context", name, {}, arguments.get("cursor"))
             if name == "metricbraid_reference":
-                return text_result(self.reference(arguments["path"]))
+                path = arguments["path"]
+                return text_page(self.reference(path), path, name, {"path": path}, arguments.get("cursor"))
             if name == "metricbraid_status":
                 return text_result(json.dumps(self.status(), indent=2))
             if name == "metricbraid_device_draft":
@@ -408,6 +470,8 @@ class Gateway:
                         f"{provider.name} request failed. Check setup and reconnect if needed; "
                         "no retry or alternate source was used.", error=True)
             return text_result("Unknown or unavailable tool. Check metricbraid_status and refresh the tool list.", error=True)
+        except PageError as error:
+            return text_result(str(error), error=True)
         except (KeyError, OSError, ValueError):
             return text_result("Reference or configuration unavailable. Check extension settings and reinstall if bundled references changed.", error=True)
 

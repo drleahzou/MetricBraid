@@ -35,7 +35,8 @@ environment/cache resolution.
 Ask:
 
 > Verify my MetricBraid Desktop setup without fetching or analysing health
-> data. Call `metricbraid_context`, then `metricbraid_status`. Confirm that
+> data. Call `metricbraid_context` and read every page by following each returned
+> `next` request until it is null, then call `metricbraid_status`. Confirm that
 > you can read the operating rules, report the registry as absent or needing
 > my confirmation, and report each provider's MCP connection state. Do not
 > infer devices or connect unselected providers. Distinguish MCP readiness
@@ -47,10 +48,29 @@ gateway announces tool-list changes when discovery completes. A provider that
 exits becomes unavailable without waiting for a failed tool call. A transport
 reported as ready does not prove the provider account can return records.
 
-`metricbraid_context` returns the entry file **and the entire canonical routing
-framework** from `spec/2026-12-08-routing-framework.md`. Read both before
-analysis. A missing or changed bundled reference makes the call fail; reading
-only the small `CLAUDE.md` through `metricbraid_reference` is insufficient.
+`metricbraid_context` returns the registry, entry file **and the entire canonical
+routing framework** from `spec/2026-12-08-routing-framework.md` as bounded JSON
+pages. Begin without a cursor. Each page contains `text`, `document`, `sha256`,
+`start_byte`, `end_byte`, `total_bytes` and `next`. Follow the exact tool and
+arguments in `next` until it is null; read **all** the text in contiguous byte
+order from zero through `total_bytes`, with the same document and content hash.
+The final page alone, page headers, a summary, or the small `CLAUDE.md` is
+insufficient. `next: null` means end of this document, not proof of reading or
+permission to route from an unconfirmed registry.
+
+`metricbraid_reference` uses the same paging contract for each requested path.
+Pages contain at most 8,000 UTF-8 content bytes and at most 16,000 bytes of JSON
+text, including metadata and escaping. All original text is retained; no routing
+rule is shortened or summarized. This avoids the observed large combined-response
+truncation without requiring saved approval overrides or host-limit changes.
+
+A missing, empty or changed full framework makes loading fail. Continuations
+are bound to the document and its current contents, so a changed registry or
+reference cannot silently mix snapshots. For an invalid/stale cursor, restart
+that document without a cursor and read every page again. If any page is
+unavailable, incomplete, changed or truncated, **stop analysis**; never fall back
+to partial rules. Other hosts can impose smaller limits, so a page must still be
+checked for completeness.
 
 For activity records, `metricbraid_deduplicate` performs local interval
 arithmetic and applies explicit event/channel decisions. Read the
@@ -62,7 +82,7 @@ For a first question, paste the **fictional partial food log** from the
 [README example](../README.md#try-a-pasted-observation--no-wearable-account-required),
 then ask:
 
-> Call `metricbraid_context` and apply Rule D to only this fictional example.
+> Call `metricbraid_context`, read all pages, and apply Rule D to only this fictional example.
 > What intake is logged, which source governs it, and what does it not
 > establish? Preserve provenance and capture-method reliability. Do not
 > connect live services or treat this as my health history.
